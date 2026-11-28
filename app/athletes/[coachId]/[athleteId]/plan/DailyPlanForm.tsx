@@ -77,17 +77,17 @@ export default function DailyPlanForm({
         );
 
         const attemptsFor = (item: PlanItem) => {
-            const actual = actualAttempts[item.id]?.trim() ?? "";
-            return actual === "" ? (item.target ?? 1) : Number(actual);
+            const actual = Number(actualAttempts[item.id]?.trim() ?? "");
+            return actual === 0 ? (item.target ?? 1) : actual;
         };
         if (checkedPlanItems.some((item) =>
-            actualAttempts[item.id]?.trim() && attemptsFor(item) > MAX_ACTUAL_ATTEMPTS
+            Number(actualAttempts[item.id]) > MAX_ACTUAL_ATTEMPTS
         )) {
             alert(`Enter at most ${MAX_ACTUAL_ATTEMPTS} actual attempts per item.`);
             return;
         }
         if (checkedPlanItems.some((item) => !Number.isSafeInteger(attemptsFor(item)) || attemptsFor(item) < 0)) {
-            alert("Enter a whole-number actual attempt count of 0 or more, or leave it blank to use the suggested count.");
+            alert("Enter a whole-number actual attempt count of 0 or more. Blank or 0 uses the suggested count.");
             return;
         }
 
@@ -207,6 +207,11 @@ export default function DailyPlanForm({
                         {completedItems} of {planItems.length} completed
                     </span>
                 </div>
+                {planItems.length > 0 && (
+                    <p id="actual-attempts-help" className="px-5 pt-4 text-sm text-zinc-600 sm:px-6">
+                        Leave Actual blank or enter 0 to use the suggested count.
+                    </p>
+                )}
                 {planItems.length > 0 ? (
                     <ul className="divide-y divide-zinc-100">
                         {planItems.map((item) => {
@@ -233,6 +238,7 @@ export default function DailyPlanForm({
                                                 <input
                                                     id={`actual-${item.id}`}
                                                     aria-label={`Actual attempts for ${item.name || "Untitled turn"}`}
+                                                    aria-describedby="actual-attempts-help"
                                                     type="number"
                                                     min="0"
                                                     max={MAX_ACTUAL_ATTEMPTS}
