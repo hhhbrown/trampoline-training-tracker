@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 
@@ -22,6 +22,7 @@ export default function DailyPlanForm({
     athleteId,
     planItems,
     initialCheckedItems,
+    initialActualAttempts,
     initialComments,
     optionalRoutines,
 }: {
@@ -29,16 +30,28 @@ export default function DailyPlanForm({
     athleteId: string;
     planItems: PlanItem[];
     initialCheckedItems: number[];
+    initialActualAttempts: Record<number, string>;
     initialComments: string;
     optionalRoutines: OptionalRoutine[];
 }) {
     const [checkedItems, setCheckedItems] = useState<number[]>(initialCheckedItems);
     const [comments, setComments] = useState(initialComments);
     const [tenBounceSeconds, setTenBounceSeconds] = useState("");
-    const [actualAttempts, setActualAttempts] = useState<Record<number, string>>({});
+    const [actualAttempts, setActualAttempts] = useState(initialActualAttempts);
+    const [submitting, setSubmitting] = useState(false);
+    const pendingDraftSave = useRef(Promise.resolve());
     const router = useRouter();
 
-    async function toggleItem(id: number) {
+    function saveDraft(write: () => PromiseLike<{ error: { message: string } | null }>) {
+        pendingDraftSave.current = pendingDraftSave.current.then(async () => {
+            const { error } = await write();
+            if (error) throw error;
+        }).catch((error: { message: string }) => {
+            alert(`Could not save training draft: ${error.message}`);
+        });
+    }
+
+    function toggleItem(id: number) {
         const supabase = createClient();
 
         const isCurrentlyChecked = checkedItems.includes(id);
@@ -50,7 +63,7 @@ export default function DailyPlanForm({
                 : [...current, id]
         );
 
-        const { error } = await supabase
+        saveDraft(() => supabase
             .from("training_logs")
             .upsert(
                 {
@@ -62,14 +75,33 @@ export default function DailyPlanForm({
                 {
                     onConflict: "athlete_id,plan_item_id",
                 }
-            );
+            ));
+    }
 
-        if (error) {
-            alert(error.message);
-        }
+    function changeActualAttempts(id: number, value: string) {
+        setActualAttempts((current) => ({ ...current, [id]: value }));
+        const actual = value === "" ? null : Number(value);
+        if (actual !== null && (!Number.isInteger(actual) || actual < 0 || actual > MAX_ACTUAL_ATTEMPTS)) return;
+
+        const supabase = createClient();
+        saveDraft(() => supabase
+            .from("training_logs")
+            .update({ actual_attempts: actual })
+            .eq("athlete_id", Number(athleteId))
+            .eq("plan_item_id", id));
     }
 
     async function handleSubmit() {
+        setSubmitting(true);
+        try {
+            await pendingDraftSave.current;
+            await submitTraining();
+        } finally {
+            setSubmitting(false);
+        }
+    }
+
+    async function submitTraining() {
         const supabase = createClient();
 
         const checkedPlanItems = planItems.filter((item) =>
@@ -178,6 +210,7 @@ export default function DailyPlanForm({
             .from("training_logs")
             .update({
                 completed: false,
+                actual_attempts: null,
                 comments: "",
             })
             .eq("athlete_id", Number(athleteId));
@@ -222,6 +255,7 @@ export default function DailyPlanForm({
                                         <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-4">
                                             <input
                                                 type="checkbox"
+                                                disabled={submitting}
                                                 checked={checked}
                                                 onChange={() => toggleItem(item.id)}
                                                 className="h-6 w-6 shrink-0 accent-red-700 focus-visible:ring-2 focus-visible:ring-red-700"
@@ -244,10 +278,10 @@ export default function DailyPlanForm({
                                                     max={MAX_ACTUAL_ATTEMPTS}
                                                     step="1"
                                                     inputMode="numeric"
-                                                    disabled={!checked}
+                                                    disabled={!checked || submitting}
                                                     placeholder={String(item.target ?? 1)}
                                                     value={actualAttempts[item.id] ?? ""}
-                                                    onChange={(event) => setActualAttempts((current) => ({ ...current, [item.id]: event.target.value }))}
+                                                    onChange={(event) => changeActualAttempts(item.id, event.target.value)}
                                                     className="h-11 w-20 rounded-xl border border-zinc-300 bg-white px-2 text-center text-lg font-semibold tabular-nums text-zinc-950 placeholder:font-normal placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-700 disabled:bg-zinc-100 disabled:opacity-50"
                                                 />
                                             </div>
@@ -302,6 +336,7 @@ export default function DailyPlanForm({
 
             <button
                 type="button"
+                disabled={submitting}
                 onClick={handleSubmit}
                 className="inline-flex min-h-14 w-full items-center justify-center rounded-xl bg-red-700 px-6 py-3 text-lg font-bold text-white transition hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-4"
             >

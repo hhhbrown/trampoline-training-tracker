@@ -38,11 +38,15 @@ export default async function AthletePlanPage({ params }: PageProps) {
             .order("id")
         : { data: [] };
 
-    const { data: logs } = await supabase
+    const { data: logs, error: logsError } = await supabase
         .from("training_logs")
-        .select("plan_item_id, completed, comments, created_at")
+        .select("plan_item_id, completed, actual_attempts, comments, created_at")
         .eq("athlete_id", Number(athleteId))
         .order("created_at", { ascending: false });
+
+    if (logsError) {
+        return <p className="p-8 text-red-600">Error: {logsError.message}</p>;
+    }
 
     const { data: routines, error: routinesError } = await supabase
         .from("routines")
@@ -73,7 +77,7 @@ export default async function AthletePlanPage({ params }: PageProps) {
         },
     ].filter((routine) => routine.skills.length > 0);
 
-    const latestByItem = new Map();
+    const latestByItem = new Map<number, NonNullable<typeof logs>[number]>();
 
     logs?.forEach((log) => {
         if (!latestByItem.has(log.plan_item_id)) {
@@ -84,6 +88,12 @@ export default async function AthletePlanPage({ params }: PageProps) {
     const initialCheckedItems = Array.from(latestByItem.values())
         .filter((log) => log.completed)
         .map((log) => log.plan_item_id);
+
+    const initialActualAttempts = Object.fromEntries(
+        Array.from(latestByItem.values()).flatMap((log) =>
+            log.actual_attempts == null ? [] : [[log.plan_item_id, String(log.actual_attempts)]]
+        )
+    );
 
     const initialComments = logs?.[0]?.comments ?? "";
 
@@ -112,6 +122,7 @@ export default async function AthletePlanPage({ params }: PageProps) {
                         athleteId={athleteId}
                         planItems={planItems ?? []}
                         initialCheckedItems={initialCheckedItems}
+                        initialActualAttempts={initialActualAttempts}
                         initialComments={initialComments}
                         optionalRoutines={optionalRoutines.map((routine) => ({
                             planItemName: routine.planItemName,
