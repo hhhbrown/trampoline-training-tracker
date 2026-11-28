@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { dateLabel, trainingDateKey } from "@/lib/training-date";
 
 type RoutineRecord = {
     id: number;
@@ -16,17 +17,6 @@ type BounceRecord = {
     difficulty: number;
     notes: string | null;
 };
-
-export function trainingDateKey(timestamp: string) {
-    const parts = new Intl.DateTimeFormat("en-CA", {
-        timeZone: "America/Vancouver", year: "numeric", month: "2-digit", day: "2-digit",
-    }).formatToParts(new Date(timestamp));
-    return ["year", "month", "day"].map((type) => parts.find((part) => part.type === type)?.value).join("-");
-}
-
-function dateLabel(key: string, options: Intl.DateTimeFormatOptions) {
-    return new Intl.DateTimeFormat("en-CA", { ...options, timeZone: "UTC" }).format(new Date(`${key}T12:00:00Z`));
-}
 
 export default function ActivityCalendar({ progress, tenBounceRecords, today }: {
     progress: RoutineRecord[];

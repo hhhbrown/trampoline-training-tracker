@@ -1,3 +1,4 @@
+import { dateLabel, trainingDateKey } from "@/lib/training-date";
 import ActivityCalendar from "./ActivityCalendar";
 
 type RoutineProgress = {
@@ -22,8 +23,10 @@ export default function RoutineProgressDashboard({
     progress: RoutineProgress[];
     tenBounceRecords: TenBounceRecord[];
 }) {
-    const activity = getWeeklyActivity(progress);
-    const monthly = getMonthlyActivity(progress);
+    const now = new Date();
+    const today = trainingDateKey(now);
+    const activity = getWeeklyActivity(progress, today);
+    const monthly = getMonthlyActivity(progress, now);
     const peak = Math.max(
         ...activity.flatMap((day) => [day.compulsory, day.optional]),
         1
@@ -122,7 +125,7 @@ export default function RoutineProgressDashboard({
             <ActivityCalendar
                 progress={progress}
                 tenBounceRecords={tenBounceRecords}
-                today={new Intl.DateTimeFormat("en-CA", { timeZone: "America/Vancouver", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())}
+                today={today}
             />
         </div>
     );
@@ -295,27 +298,27 @@ function getMonthlyActivity(progress: RoutineProgress[], now = new Date()) {
     return { current, previous, currentLabel: label(currentMonth), previousLabel: label(currentMonth - 1) };
 }
 
-function getWeeklyActivity(progress: RoutineProgress[]) {
-    const now = new Date();
-    return Array.from({ length: 7 }, (_, index) => {
-        const date = new Date(now);
-        date.setHours(0, 0, 0, 0);
-        date.setDate(date.getDate() - (6 - index));
-        const entries = progress.filter((entry) =>
-            sameDay(new Date(entry.recorded_at), date)
-        );
-        const compulsory = entries
-            .filter((entry) => entry.routine_type === "compulsory")
-            .reduce((sum, entry) => sum + entry.completed_count, 0);
-        const optional = entries
-            .filter((entry) => entry.routine_type === "optional")
-            .reduce((sum, entry) => sum + entry.completed_count, 0);
-        return { label: new Intl.DateTimeFormat("en-CA", { weekday: "narrow" }).format(date), date: new Intl.DateTimeFormat("en-CA", { month: "short", day: "numeric" }).format(date), compulsory, optional };
-    });
-}
+function getWeeklyActivity(progress: RoutineProgress[], today: string) {
+    const totalsByDay = new Map<string, { compulsory: number; optional: number }>();
+    for (const entry of progress) {
+        if (entry.routine_type !== "compulsory" && entry.routine_type !== "optional") continue;
+        const key = trainingDateKey(entry.recorded_at);
+        const totals = totalsByDay.get(key) ?? { compulsory: 0, optional: 0 };
+        totals[entry.routine_type] += entry.completed_count;
+        totalsByDay.set(key, totals);
+    }
 
-function sameDay(left: Date, right: Date) {
-    return left.getFullYear() === right.getFullYear() && left.getMonth() === right.getMonth() && left.getDate() === right.getDate();
+    const endDate = new Date(`${today}T00:00:00Z`);
+    return Array.from({ length: 7 }, (_, index) => {
+        const date = new Date(endDate);
+        date.setUTCDate(date.getUTCDate() - (6 - index));
+        const key = date.toISOString().slice(0, 10);
+        return {
+            label: dateLabel(key, { weekday: "narrow" }),
+            date: dateLabel(key, { month: "short", day: "numeric" }),
+            ...(totalsByDay.get(key) ?? { compulsory: 0, optional: 0 }),
+        };
+    });
 }
 
 function formatDate(value: string) {
