@@ -1,4 +1,6 @@
 import { dateLabel, trainingDateKey } from "@/lib/training-date";
+import { optionalPlanItemType, type PlanItemCount } from "@/lib/training-consistency";
+import TrainingConsistency from "./TrainingConsistency";
 import ActivityCalendar from "./ActivityCalendar";
 
 type RoutineProgress = {
@@ -7,6 +9,7 @@ type RoutineProgress = {
     routine_type: string;
     difficulty: number | null;
     completed_count: number;
+    plan_item_counts?: PlanItemCount[] | null;
 };
 
 type TenBounceRecord = {
@@ -19,12 +22,18 @@ type TenBounceRecord = {
 export default function RoutineProgressDashboard({
     progress,
     tenBounceRecords,
+    showConsistency = false,
+    profileDifficulty,
 }: {
     progress: RoutineProgress[];
     tenBounceRecords: TenBounceRecord[];
+    showConsistency?: boolean;
+    profileDifficulty?: Partial<Record<"optional" | "optional a" | "optional b", number | null>>;
 }) {
     const now = new Date();
     const today = trainingDateKey(now);
+    const consistencySessions = showConsistency ? withRecordedDifficulty(progress, profileDifficulty) : [];
+
     const activity = getWeeklyActivity(progress, today);
     const monthly = getMonthlyActivity(progress, now);
     const peak = Math.max(
@@ -66,12 +75,15 @@ export default function RoutineProgressDashboard({
                 href="https://cdn-uicons.flaticon.com/4.0.0/uicons-solid-rounded/css/uicons-solid-rounded.css"
                 precedence="default"
             />
-            <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
+            <div className={`grid gap-5 ${showConsistency
+                ? "md:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1fr)]"
+                : "xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]"}`}>
                 <LatestTrainingCard
                     recordedAt={latestRecordedAt}
                     progress={latestProgress}
                     tenBounce={latestTenBounce}
                 />
+                {showConsistency && <DailyRoutineAverageCard progress={progress} today={today} />}
                 <DifficultyRecordCard difficulty={difficultyRecord} />
             </div>
 
@@ -122,6 +134,8 @@ export default function RoutineProgressDashboard({
                 </section>
             </div>
 
+            {showConsistency && <TrainingConsistency sessions={consistencySessions} today={today} profileDifficulties={Object.values(profileDifficulty ?? {})} />}
+
             <ActivityCalendar
                 progress={progress}
                 tenBounceRecords={tenBounceRecords}
@@ -129,6 +143,66 @@ export default function RoutineProgressDashboard({
             />
         </div>
     );
+}
+
+function DailyRoutineAverageCard({ progress, today }: { progress: RoutineProgress[]; today: string }) {
+    const month = today.slice(0, 7);
+    const trainingDays = new Set<string>();
+    const totals = { compulsory: 0, optional: 0 };
+    for (const entry of progress) {
+        if (entry.routine_type !== "compulsory" && entry.routine_type !== "optional") continue;
+        const day = trainingDateKey(entry.recorded_at);
+        if (!day.startsWith(month) || day > today) continue;
+        trainingDays.add(day);
+        totals[entry.routine_type] += entry.completed_count;
+    }
+    const dayCount = trainingDays.size;
+    const formatAverage = new Intl.NumberFormat("en-CA", { maximumFractionDigits: 0 });
+
+    return (
+        <section aria-labelledby="daily-routine-average-heading" className="rounded-[28px] border border-red-900 bg-red-800 p-6 text-white shadow-sm sm:p-7">
+            <h2 id="daily-routine-average-heading" className="text-2xl font-extrabold tracking-tight">Routines per day</h2>
+            <p className="mt-1 text-sm text-red-100">This month</p>
+            <dl className="mt-4 divide-y divide-white/20">
+                {([
+                    ["compulsory", "Compulsory"],
+                    ["optional", "Optionals"],
+                ] as const).map(([type, label]) => (
+                    <div key={type} className="flex items-baseline justify-between gap-x-3 py-2">
+                        <dt className="text-sm font-semibold">{label}</dt>
+                        <dd className="text-xl font-bold tabular-nums">{dayCount ? formatAverage.format(totals[type] / dayCount) : "—"}</dd>
+                    </div>
+                ))}
+            </dl>
+            <p className="mt-3 text-sm text-red-100">
+                {dayCount ? `Based on ${dayCount} logged training ${dayCount === 1 ? "day" : "days"}` : "No training days logged this month"}
+            </p>
+        </section>
+    );
+}
+
+function withRecordedDifficulty(progress: RoutineProgress[], profileDifficulty: Partial<Record<"optional" | "optional a" | "optional b", number | null>> = {}) {
+    const optionalDifficulties = new Map<string, Set<number | null>>();
+    for (const entry of progress) {
+        if (entry.routine_type !== "optional") continue;
+        const difficulties = optionalDifficulties.get(entry.recorded_at) ?? new Set();
+        difficulties.add(entry.difficulty);
+        optionalDifficulties.set(entry.recorded_at, difficulties);
+    }
+
+    return progress.filter((entry) => entry.plan_item_counts?.length).map((entry) => {
+        const difficulties = optionalDifficulties.get(entry.recorded_at);
+        const recordedDifficulty = difficulties?.size === 1 ? difficulties.values().next().value : null;
+        return {
+            ...entry,
+            plan_item_counts: entry.plan_item_counts?.map((item) => {
+                const type = optionalPlanItemType(item.name ?? "");
+                if (!type || item.difficulty != null) return item;
+                const historical = item.difficulty === undefined && item.actual > 0 ? recordedDifficulty : null;
+                return { ...item, difficulty: historical ?? profileDifficulty[type] ?? null };
+            }),
+        };
+    });
 }
 
 function MonthlyRoutinesCard({ monthly }: { monthly: ReturnType<typeof getMonthlyActivity> }) {

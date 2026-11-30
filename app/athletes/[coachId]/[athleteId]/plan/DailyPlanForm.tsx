@@ -1,10 +1,12 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { optionalPlanItemType } from "@/lib/training-consistency";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 
-const MAX_ACTUAL_ATTEMPTS = 10;
+const MAX_ACTUAL_COUNT = 10;
+const MAX_ATTEMPTS = 2_147_483_647;
 
 type PlanItem = {
     id: number;
@@ -23,6 +25,7 @@ export default function DailyPlanForm({
     planItems,
     initialCheckedItems,
     initialActualAttempts,
+    initialAttempts,
     initialComments,
     optionalRoutines,
 }: {
@@ -31,6 +34,7 @@ export default function DailyPlanForm({
     planItems: PlanItem[];
     initialCheckedItems: number[];
     initialActualAttempts: Record<number, string>;
+    initialAttempts: Record<number, string>;
     initialComments: string;
     optionalRoutines: OptionalRoutine[];
 }) {
@@ -38,6 +42,7 @@ export default function DailyPlanForm({
     const [comments, setComments] = useState(initialComments);
     const [tenBounceSeconds, setTenBounceSeconds] = useState("");
     const [actualAttempts, setActualAttempts] = useState(initialActualAttempts);
+    const [attempts, setAttempts] = useState(initialAttempts);
     const [submitting, setSubmitting] = useState(false);
     const pendingDraftSave = useRef(Promise.resolve());
     const router = useRouter();
@@ -81,12 +86,22 @@ export default function DailyPlanForm({
     function changeActualAttempts(id: number, value: string) {
         setActualAttempts((current) => ({ ...current, [id]: value }));
         const actual = value === "" ? null : Number(value);
-        if (actual !== null && (!Number.isInteger(actual) || actual < 0 || actual > MAX_ACTUAL_ATTEMPTS)) return;
+        if (actual !== null && (!Number.isInteger(actual) || actual < 0 || actual > MAX_ACTUAL_COUNT)) return;
+        saveCount(id, { actual_attempts: actual });
+    }
 
+    function changeAttempts(id: number, value: string) {
+        setAttempts((current) => ({ ...current, [id]: value }));
+        const count = value === "" ? null : Number(value);
+        if (count !== null && (!Number.isInteger(count) || count < 0 || count > MAX_ATTEMPTS)) return;
+        saveCount(id, { attempts: count });
+    }
+
+    function saveCount(id: number, counts: { actual_attempts?: number | null; attempts?: number | null }) {
         const supabase = createClient();
         saveDraft(() => supabase
             .from("training_logs")
-            .update({ actual_attempts: actual })
+            .update(counts)
             .eq("athlete_id", Number(athleteId))
             .eq("plan_item_id", id));
     }
@@ -108,18 +123,25 @@ export default function DailyPlanForm({
             checkedItems.includes(item.id)
         );
 
-        const attemptsFor = (item: PlanItem) => {
-            const actual = Number(actualAttempts[item.id]?.trim() ?? "");
-            return actual === 0 ? (item.target ?? 1) : actual;
-        };
+        const actualFor = (item: PlanItem) =>
+            actualAttempts[item.id] ? Number(actualAttempts[item.id]) : (item.target ?? 1);
+        const attemptsFor = (item: PlanItem) =>
+            attempts[item.id] ? Number(attempts[item.id]) : (item.target ?? 1);
         if (checkedPlanItems.some((item) =>
-            Number(actualAttempts[item.id]) > MAX_ACTUAL_ATTEMPTS
+            Number(actualAttempts[item.id]) > MAX_ACTUAL_COUNT
         )) {
-            alert(`Enter at most ${MAX_ACTUAL_ATTEMPTS} actual attempts per item.`);
+            alert(`Enter at most ${MAX_ACTUAL_COUNT} Actual completions per item.`);
             return;
         }
-        if (checkedPlanItems.some((item) => !Number.isSafeInteger(attemptsFor(item)) || attemptsFor(item) < 0)) {
-            alert("Enter a whole-number actual attempt count of 0 or more. Blank or 0 uses the suggested count.");
+        if (checkedPlanItems.some((item) => !Number.isSafeInteger(actualFor(item)) || actualFor(item) < 0)) {
+            alert("Enter a whole-number Actual count of 0 or more. Blank uses Suggested.");
+            return;
+        }
+
+        if (checkedPlanItems.some((item) =>
+            !Number.isInteger(attemptsFor(item)) || attemptsFor(item) < 0 || attemptsFor(item) > MAX_ATTEMPTS
+        )) {
+            alert("Enter a whole-number Attempts count from 0 to 2,147,483,647.");
             return;
         }
 
@@ -131,14 +153,8 @@ export default function DailyPlanForm({
                     return /\bcompulsory\b/i.test(name);
                 }
 
-                const optional = name.match(/^optionals?\b(?:\s+([ab])\b)?/i);
-                if (!optional) return false;
-
-                const routineName = optional[1]
-                    ? `optional ${optional[1].toLowerCase()}`
-                    : "optional";
-                return routineName === planItemName;
-            }).reduce((total, item) => total + attemptsFor(item), 0);
+                return optionalPlanItemType(name) === planItemName;
+            }).reduce((total, item) => total + actualFor(item), 0);
 
         const genericOptionalCount = completedCount("optional");
         const submittedOptionals = [...optionalRoutines];
@@ -169,12 +185,27 @@ export default function DailyPlanForm({
                 routine_type: "compulsory",
                 difficulty: null,
                 completed_count: completedCount("compulsory"),
+                plan_item_counts: checkedPlanItems.map((item) => {
+                    const type = optionalPlanItemType(item.name ?? "");
+                    const routine = type === "optional"
+                        ? submittedOptionals[0]
+                        : submittedOptionals.find((entry) => entry.planItemName === type);
+                    return {
+                        plan_item_id: item.id,
+                        name: item.name,
+                        suggested: item.target,
+                        actual: actualFor(item),
+                        attempts: attemptsFor(item),
+                        difficulty: routine?.difficulty ?? null,
+                    };
+                }),
             },
             ...submittedOptionals.map((routine, index) => ({
                 athlete_id: Number(athleteId),
                 recorded_at: recordedAt,
                 routine_type: "optional",
                 difficulty: routine.difficulty,
+                plan_item_counts: null,
                 completed_count:
                     completedCount(routine.planItemName) +
                     (index === 0 ? genericOptionalCount : 0),
@@ -211,6 +242,7 @@ export default function DailyPlanForm({
             .update({
                 completed: false,
                 actual_attempts: null,
+                attempts: null,
                 comments: "",
             })
             .eq("athlete_id", Number(athleteId));
@@ -221,6 +253,7 @@ export default function DailyPlanForm({
         }
 
         setActualAttempts({});
+        setAttempts({});
         setCheckedItems([]);
         setComments("");
         setTenBounceSeconds("");
@@ -242,7 +275,7 @@ export default function DailyPlanForm({
                 </div>
                 {planItems.length > 0 && (
                     <p id="actual-attempts-help" className="px-5 pt-4 text-sm text-zinc-600 sm:px-6">
-                        Leave Actual blank or enter 0 to use the suggested count.
+                        Blank Actual and Attempts use Suggested.
                     </p>
                 )}
                 {planItems.length > 0 ? (
@@ -262,27 +295,43 @@ export default function DailyPlanForm({
                                             />
                                             <span className="min-w-0 break-words text-lg font-semibold leading-7 text-zinc-950">{item.name || "Untitled turn"}</span>
                                         </label>
-                                        <div className="ml-auto flex shrink-0 items-end gap-3">
+                                        <div className="grid w-full grid-cols-3 items-end gap-3 sm:ml-auto sm:w-64 sm:shrink-0">
                                             <div className="text-center">
                                                 <span className="mb-1 block text-xs font-semibold text-zinc-600">Suggested</span>
-                                                <span className="flex h-11 min-w-16 items-center justify-center rounded-xl bg-red-100 px-3 text-xl font-bold tabular-nums text-red-900">{item.target ?? "—"}</span>
+                                                <span className="flex h-11 items-center justify-center rounded-xl bg-red-100 px-3 text-xl font-bold tabular-nums text-red-900">{item.target ?? "—"}</span>
                                             </div>
                                             <div>
                                                 <label htmlFor={`actual-${item.id}`} className="mb-1 block text-center text-xs font-semibold text-zinc-600">Actual</label>
                                                 <input
                                                     id={`actual-${item.id}`}
-                                                    aria-label={`Actual attempts for ${item.name || "Untitled turn"}`}
+                                                    aria-label={`Actual count for ${item.name || "Untitled turn"}`}
                                                     aria-describedby="actual-attempts-help"
                                                     type="number"
                                                     min="0"
-                                                    max={MAX_ACTUAL_ATTEMPTS}
+                                                    max={MAX_ACTUAL_COUNT}
                                                     step="1"
                                                     inputMode="numeric"
                                                     disabled={!checked || submitting}
                                                     placeholder={String(item.target ?? 1)}
-                                                    value={actualAttempts[item.id] ?? ""}
+                                                    value={actualAttempts[item.id] ?? String(item.target ?? 1)}
                                                     onChange={(event) => changeActualAttempts(item.id, event.target.value)}
-                                                    className="h-11 w-20 rounded-xl border border-zinc-300 bg-white px-2 text-center text-lg font-semibold tabular-nums text-zinc-950 placeholder:font-normal placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-700 disabled:bg-zinc-100 disabled:opacity-50"
+                                                    className="h-11 w-full rounded-xl border border-zinc-300 bg-white px-2 text-center text-lg font-semibold tabular-nums text-zinc-950 placeholder:font-normal placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-700 disabled:bg-zinc-100 disabled:opacity-50"
+                                                />
+                                            </div>
+                                            <div>
+                                                <label htmlFor={`attempts-${item.id}`} className="mb-1 block text-center text-xs font-semibold text-zinc-600">Attempts</label>
+                                                <input
+                                                    id={`attempts-${item.id}`}
+                                                    aria-label={`Attempts for ${item.name || "Untitled turn"}`}
+                                                    type="number"
+                                                    min="0"
+                                                    step="1"
+                                                    inputMode="numeric"
+                                                    placeholder={String(item.target ?? 1)}
+                                                    value={attempts[item.id] ?? String(item.target ?? 1)}
+                                                    onChange={(event) => changeAttempts(item.id, event.target.value)}
+                                                    disabled={!checked || submitting}
+                                                    className="h-11 w-full rounded-xl border border-zinc-300 bg-white px-2 text-center text-lg font-semibold tabular-nums text-zinc-950 placeholder:font-normal placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-700 disabled:bg-zinc-100 disabled:opacity-50"
                                                 />
                                             </div>
                                         </div>

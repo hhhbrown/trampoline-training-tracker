@@ -40,6 +40,8 @@ export default function ActivityCalendar({ progress, tenBounceRecords, today }: 
     }
     const routines = routinesByDay.get(selected) ?? [];
     const bounces = bouncesByDay.get(selected) ?? [];
+    const sortedRoutines = [...routines].sort((a, b) => a.recorded_at.localeCompare(b.recorded_at) || a.id - b.id);
+
     const hasLogs = routines.length > 0 || bounces.length > 0;
     const completed = (type: string) => routines.filter((entry) => entry.routine_type === type).reduce((sum, entry) => sum + entry.completed_count, 0);
 
@@ -101,10 +103,10 @@ export default function ActivityCalendar({ progress, tenBounceRecords, today }: 
                                 <div><dt className="text-sm text-zinc-600">Optionals</dt><dd className="mt-1 text-3xl font-bold text-red-700">{completed("optional")}</dd></div>
                             </dl>
                             <ul className="mt-5 space-y-3">
-                                {[...routines].sort((a, b) => a.recorded_at.localeCompare(b.recorded_at) || a.id - b.id).map((entry) => (
+                                {sortedRoutines.map((entry) => (
                                     <li key={entry.id} className="rounded-xl bg-white p-3 text-sm leading-6 text-zinc-800">
                                         <time dateTime={entry.recorded_at} className="block text-xs text-zinc-500">{new Intl.DateTimeFormat("en-CA", { timeZone: "America/Vancouver", hour: "numeric", minute: "2-digit" }).format(new Date(entry.recorded_at))}</time>
-                                        <span className="font-semibold capitalize">{entry.completed_count} × {entry.routine_type}</span>
+                                        <span className="font-semibold capitalize">{entry.completed_count}× {entry.routine_type}</span>
                                         {entry.difficulty != null && ` · DD ${entry.difficulty.toFixed(2)}`}
                                     </li>
                                 ))}

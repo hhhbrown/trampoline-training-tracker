@@ -40,7 +40,7 @@ export default async function AthletePlanPage({ params }: PageProps) {
 
     const { data: logs, error: logsError } = await supabase
         .from("training_logs")
-        .select("plan_item_id, completed, actual_attempts, comments, created_at")
+        .select("plan_item_id, completed, actual_attempts, attempts, comments, created_at")
         .eq("athlete_id", Number(athleteId))
         .order("created_at", { ascending: false });
 
@@ -95,6 +95,12 @@ export default async function AthletePlanPage({ params }: PageProps) {
         )
     );
 
+    const initialAttempts = Object.fromEntries(
+        Array.from(latestByItem.values()).flatMap((log) =>
+            log.attempts == null ? [] : [[log.plan_item_id, String(log.attempts)]]
+        )
+    );
+
     const initialComments = logs?.[0]?.comments ?? "";
 
     return (
@@ -123,6 +129,7 @@ export default async function AthletePlanPage({ params }: PageProps) {
                         planItems={planItems ?? []}
                         initialCheckedItems={initialCheckedItems}
                         initialActualAttempts={initialActualAttempts}
+                        initialAttempts={initialAttempts}
                         initialComments={initialComments}
                         optionalRoutines={optionalRoutines.map((routine) => ({
                             planItemName: routine.planItemName,

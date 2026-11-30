@@ -22,7 +22,7 @@ export default async function CoachAthleteProgressPage({ params }: PageProps) {
 
     const { data: progress, error: progressError } = await supabase
         .from("routine_progress")
-        .select("id, recorded_at, routine_type, difficulty, completed_count")
+        .select("id, recorded_at, routine_type, difficulty, completed_count, plan_item_counts")
         .eq("athlete_id", Number(athleteId))
         .order("recorded_at", { ascending: false });
 
@@ -39,6 +39,24 @@ export default async function CoachAthleteProgressPage({ params }: PageProps) {
     if (tenBounceError) {
         return <p className="p-8 text-red-600">Error: {tenBounceError.message}</p>;
     }
+
+    const { data: routines, error: routinesError } = await supabase
+        .from("routines")
+        .select("optional_a, optional_a_difficulty, optional_b_difficulty")
+        .eq("athlete_id", Number(athleteId))
+        .maybeSingle();
+
+    if (routinesError) {
+        return <p className="p-8 text-red-600">Error: {routinesError.message}</p>;
+    }
+
+    const optionalA = routines?.optional_a_difficulty ?? null;
+    const optionalB = routines?.optional_b_difficulty ?? null;
+    const profileDifficulty = {
+        "optional a": optionalA,
+        "optional b": optionalB,
+        optional: routines?.optional_a?.trim() ? optionalA : optionalB ?? optionalA,
+    };
 
     return (
         <main className="min-h-screen bg-gradient-to-b from-zinc-50 to-red-400 px-4 pb-10 pt-24">
@@ -61,6 +79,8 @@ export default async function CoachAthleteProgressPage({ params }: PageProps) {
 
                 <section>
                     <RoutineProgressDashboard
+                        showConsistency
+                        profileDifficulty={profileDifficulty}
                         progress={progress ?? []}
                         tenBounceRecords={tenBounceRecords ?? []}
                     />
