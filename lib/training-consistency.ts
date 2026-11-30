@@ -36,9 +36,13 @@ export function optionalPlanItemType(name: string) {
     return match[1].toLowerCase() === "a" ? "optional a" : "optional b";
 }
 
+export function isCompulsoryPlanItem(name: string) {
+    return /^compulsor(?:y|ies)\b/i.test(name);
+}
+
 export function consistencyFilterKey(item: PlanItemCount) {
     const name = item.name ?? "";
-    if (/\bcompulsory\b/i.test(name)) return "compulsory";
+    if (isCompulsoryPlanItem(name)) return "compulsory";
     if (!optionalPlanItemType(name)) return null;
     return optionalDifficultyKey(item.difficulty);
 }

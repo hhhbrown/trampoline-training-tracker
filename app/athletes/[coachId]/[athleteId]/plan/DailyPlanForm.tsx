@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { optionalPlanItemType } from "@/lib/training-consistency";
+import { isCompulsoryPlanItem, optionalPlanItemType } from "@/lib/training-consistency";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 
@@ -150,7 +150,7 @@ export default function DailyPlanForm({
                 const name = item.name ?? "";
 
                 if (planItemName === "compulsory") {
-                    return /\bcompulsory\b/i.test(name);
+                    return isCompulsoryPlanItem(name);
                 }
 
                 return optionalPlanItemType(name) === planItemName;
