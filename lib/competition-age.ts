@@ -1,3 +1,5 @@
+import { trainingDateKey } from "./training-date";
+
 export type CompetitionLevel = {
     id?: number | string;
     name: string;
@@ -25,6 +27,15 @@ export function competitionAge(dateOfBirth: string | null, year: number): number
     const date = new Date(Date.UTC(y, m - 1, d));
     if (date.getUTCFullYear() !== y || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d || y > year) return null;
     return year - y;
+}
+
+export function canViewAthleteCompetitionSummary(dateOfBirth: string | null, now = new Date()) {
+    const today = trainingDateKey(now);
+    if (!dateOfBirth) return false;
+    const ageThisYear = competitionAge(dateOfBirth, Number(today.slice(0, 4)));
+    if (ageThisYear == null) return false;
+    const age = ageThisYear - Number(today.slice(5) < dateOfBirth.slice(5));
+    return age >= 14;
 }
 
 export function isCombinedNoviceLevel(name: string | null) {

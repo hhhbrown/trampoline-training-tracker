@@ -1,4 +1,5 @@
 import AthleteEventSummary from "@/components/AthleteEventSummary";
+import { canViewAthleteCompetitionSummary } from "@/lib/competition-age";
 import Link from "next/link";
 import BackLink from "@/components/BackLink";
 import { createClient } from "@/lib/supabase/server";
@@ -38,6 +39,12 @@ export default async function AthleteDashboardPage({ params }: PageProps) {
             href: `${athletePath}/progress`,
             icon: "progress" as const,
         },
+        ...(canViewAthleteCompetitionSummary(athlete.date_of_birth) ? [{
+            title: "Competition Summary",
+            description: "Review your competition requirements and qualification standards.",
+            href: `${athletePath}/competition-summary`,
+            icon: "progress" as const,
+        }] : []),
         {
             title: "Daily Conditioning",
             description: "Find your conditioning exercises for each day of the week.",
