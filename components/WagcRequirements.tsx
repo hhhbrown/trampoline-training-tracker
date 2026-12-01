@@ -1,6 +1,5 @@
-import { competitionAge } from "@/lib/competition-age";
 import { mobilityRoutineChecks, type MobilityRoutine, type QualificationRequirement } from "@/lib/mobility";
-import { WAGC_AGE_CUTOFF_YEAR, WAGC_RULESET_YEAR, supportsWagc, wagcAgeGroup, wagcCategoryEligible, wagcRules } from "@/lib/wagc";
+import { WAGC_AGE_CUTOFF_YEAR, WAGC_RULESET_YEAR, eligibleWagcAge, supportsWagc, wagcAgeGroup, wagcCategoryEligible, wagcRules } from "@/lib/wagc";
 
 export default function WagcRequirements({ requirements, dateOfBirth, gender, profileLevel, routines, error, routinesError }: {
     requirements: QualificationRequirement[];
@@ -11,21 +10,18 @@ export default function WagcRequirements({ requirements, dateOfBirth, gender, pr
     error?: string;
     routinesError?: string;
 }) {
-    if (!supportsWagc(profileLevel)) return null;
-    const age = competitionAge(dateOfBirth, WAGC_AGE_CUTOFF_YEAR);
+    const age = eligibleWagcAge(dateOfBirth);
+    if (age == null || !supportsWagc(profileLevel)) return null;
     const rule = wagcAgeGroup(requirements, dateOfBirth, gender);
-    const categoryEligible = age != null && wagcCategoryEligible(profileLevel, age);
-    const petition = age != null && age >= 11 && age <= 12;
+    const categoryEligible = wagcCategoryEligible(profileLevel, age);
+    const petition = age <= 12;
     const availableRoutines = routines.filter((routine) => routine.value?.trim());
     const results = rule ? availableRoutines.map((routine) => ({ routine, checks: mobilityRoutineChecks(rule, routine) })) : [];
     const ddMet = !routinesError && results.some((result) => result.checks.every((check) => check.status === "met"));
     const ddFailed = !routinesError && results.length > 0 && results.every((result) => result.checks.some((check) => check.status === "unmet"));
-    const issue = error ?? (age == null ? "Date of birth required to check WAGC age eligibility."
-        : age < 11 ? "Underage athletes are not considered for this WAGC age cutoff."
-        : age > 21 ? "The athlete is outside the WAGC age groups at this cutoff."
-        : !wagcRules(requirements, gender).length ? "No matching 2026 WAGC TRI rules are visible for this gender category. Check the database entries and read permissions."
+    const issue = error ?? (!wagcRules(requirements, gender).length ? "No matching 2026 WAGC TRI rules are visible for this gender category. Check the database entries and read permissions."
         : !rule ? "No matching WAGC age-group requirements found." : null);
-    const status = issue ? (age != null && (age < 11 || age > 21) ? "unmet" : "unknown")
+    const status = issue ? "unknown"
         : !categoryEligible || ddFailed ? "unmet" : petition || !ddMet ? "unknown" : "met";
     const summary = issue ?? (!categoryEligible ? "Competition category not eligible"
         : petition ? ddMet ? "Routine DD met · petition required" : "Petition required · check routine DD"

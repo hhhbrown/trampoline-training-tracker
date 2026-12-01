@@ -5,6 +5,11 @@ export const WAGC_RULESET_YEAR = 2026;
 // Use the published 2026 criteria for the upcoming trials until new rules arrive.
 export const WAGC_AGE_CUTOFF_YEAR = 2027;
 
+export function eligibleWagcAge(birthDate: string | null) {
+    const age = competitionAge(birthDate, WAGC_AGE_CUTOFF_YEAR);
+    return age != null && age >= 11 && age <= 21 ? age : null;
+}
+
 export function supportsWagc(profileLevel: string | null) {
     const name = profileLevel?.trim().toLowerCase().replace(/\s+/g, " ") ?? "";
     // Novice is the split Level 5-equivalent category named in the WAGC rules.
@@ -22,7 +27,7 @@ export function wagcRules(requirements: QualificationRequirement[], gender: stri
 }
 
 export function wagcAgeGroup(requirements: QualificationRequirement[], birthDate: string | null, gender: string | null, discipline: "TRI" | "DMT" = "TRI") {
-    const age = competitionAge(birthDate, WAGC_AGE_CUTOFF_YEAR);
+    const age = eligibleWagcAge(birthDate);
     if (age == null) return undefined;
     return wagcRules(requirements, gender, discipline).find((rule) => (rule.min_age == null || age >= rule.min_age)
         && (rule.max_age == null || age <= rule.max_age));

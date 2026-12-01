@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { competitionAge } from "./competition-age";
-import { supportsWagc, wagcAgeGroup, wagcCategoryEligible, wagcRules, WAGC_AGE_CUTOFF_YEAR, WAGC_RULESET_YEAR } from "./wagc";
+import { eligibleWagcAge, supportsWagc, wagcAgeGroup, wagcCategoryEligible, wagcRules, WAGC_AGE_CUTOFF_YEAR, WAGC_RULESET_YEAR } from "./wagc";
 import type { QualificationRequirement } from "./mobility";
 
 const base: QualificationRequirement = {
@@ -11,6 +11,17 @@ const base: QualificationRequirement = {
     description: null, required_skill: null, ruleset_year: 2026,
 };
 const rules = [[11, 12], [13, 14], [15, 16], [17, 21]].map(([min_age, max_age], id) => ({ ...base, id, min_age, max_age }));
+
+test("WAGC age eligibility includes petition ages and uses the year-end cutoff", () => {
+    for (const age of [11, 12, 13, 21]) {
+        assert.equal(eligibleWagcAge(`${WAGC_AGE_CUTOFF_YEAR - age}-12-31`), age);
+    }
+    for (const age of [10, 22]) {
+        assert.equal(eligibleWagcAge(`${WAGC_AGE_CUTOFF_YEAR - age}-01-01`), null);
+    }
+    assert.equal(eligibleWagcAge(null), null);
+    assert.equal(eligibleWagcAge("invalid"), null);
+});
 
 test("shows WAGC only for Level 5 and higher, including Novice", () => {
     for (const level of ["Novice", "Level 5", "Junior", "Level 6", "Level 7", "Senior"]) assert(supportsWagc(level));

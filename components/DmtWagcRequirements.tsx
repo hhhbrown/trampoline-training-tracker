@@ -1,15 +1,15 @@
-import { competitionAge } from "@/lib/competition-age";
 import { loadDmtSets } from "@/lib/dmt-sets";
 import { loadDmtDDLookup } from "@/lib/dmt-dd";
 import { dmtWagcRounds } from "@/lib/dmt-nationals";
 import { mobilityRoutineChecks } from "@/lib/mobility";
-import { WAGC_AGE_CUTOFF_YEAR, WAGC_RULESET_YEAR, wagcAgeGroup, supportsWagc } from "@/lib/wagc";
+import { WAGC_AGE_CUTOFF_YEAR, WAGC_RULESET_YEAR, eligibleWagcAge, wagcAgeGroup, supportsWagc } from "@/lib/wagc";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function DmtWagcRequirements({ athlete }: {
     athlete: { id: number; dmt_level: string | null; gender: string | null; date_of_birth: string | null };
 }) {
-    if (!supportsWagc(athlete.dmt_level)) return null;
+    const age = eligibleWagcAge(athlete.date_of_birth);
+    if (age == null || !supportsWagc(athlete.dmt_level)) return null;
     const client = await createClient();
     const [requirements, sets, lookup] = await Promise.all([
         client.from("qualification_requirements")
@@ -19,20 +19,16 @@ export default async function DmtWagcRequirements({ athlete }: {
         loadDmtSets(client, athlete.id, athlete.dmt_level),
         loadDmtDDLookup(client),
     ]);
-    const age = competitionAge(athlete.date_of_birth, WAGC_AGE_CUTOFF_YEAR);
     const rule = wagcAgeGroup(requirements.data ?? [], athlete.date_of_birth, athlete.gender, "DMT");
-    const petition = age != null && age >= 11 && age <= 12;
+    const petition = age <= 12;
     // Qualification round only: finals and bonuses never contribute to WAGC DD.
     const results = rule ? dmtWagcRounds(sets.drafts, lookup.entries).map((round) => ({ round, checks: mobilityRoutineChecks(rule, round) })) : [];
     const issue = requirements.error ? "DMT WAGC standards could not be loaded. Check database read permissions."
-        : age == null ? "Date of birth required to check WAGC age eligibility."
-        : age < 11 ? "Underage athletes are not considered."
-        : age > 21 ? "The athlete is outside the WAGC age groups."
         : !rule ? "No matching DMT WAGC standard found for this age group and gender." : null;
     const routineError = sets.error ?? lookup.error;
     const met = !issue && !routineError && results.some(({ checks }) => checks.every((check) => check.status === "met"));
     const failed = !routineError && results.length > 0 && results.every(({ checks }) => checks.some((check) => check.status === "unmet"));
-    const status = age != null && (age < 11 || age > 21) || failed ? "unmet" : met && !petition ? "met" : "unknown";
+    const status = failed ? "unmet" : met && !petition ? "met" : "unknown";
     const style = status === "met" ? "bg-emerald-50 text-emerald-950" : status === "unmet" ? "bg-red-50 text-red-950" : "bg-amber-50 text-amber-950";
     return <section aria-labelledby="dmt-wagc-heading" className="mt-7 rounded-2xl border border-red-100 bg-white p-5 shadow-sm sm:p-6">
         <h2 id="dmt-wagc-heading" className="text-2xl font-extrabold tracking-tight text-zinc-950">WAGC · DMT</h2>

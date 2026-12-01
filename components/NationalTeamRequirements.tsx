@@ -45,15 +45,21 @@ export function TeamSection({ discipline, profileLevel, athlete, year, requireme
         {error && <p role="status" className="mt-4 text-sm text-amber-900">{error}</p>}
         {!rules.length && !error && <p className="mt-4 text-sm text-amber-900">No matching National Team standard for this age and gender category is visible in the database.</p>}
         {rules.map((rule) => {
-            const results = routines.filter((routine) => routine.value?.trim()).map((routine) => ({ routine, checks: mobilityRoutineChecks(rule, routine) }));
+            const results = routines
+                .filter((routine) => routine.value?.trim() || (discipline === "TRI" && routine.difficulty != null))
+                .map((routine) => ({ routine, checks: mobilityRoutineChecks(rule, routine) }));
             const categoryEligible = (discipline === "DMT" ? supportsNationalTeam(profileLevel, "DMT") : nationalTeamCategoryEligible(rule.pathway_name, profileLevel));
-            const met = categoryEligible && !error && age != null && results.some(({ checks }) => checks.length > 0 && checks.every((check) => check.status === "met"));
+            const matchingRoutine = results.find(({ checks }) => checks.length > 0 && checks.every((check) => check.status === "met"))?.routine;
+            const met = categoryEligible && !error && age != null && matchingRoutine != null;
+            const metLabel = discipline === "TRI" && matchingRoutine?.difficulty != null
+                ? `Profile DD target met - ${matchingRoutine.name} (${matchingRoutine.difficulty.toFixed(2)} DD)`
+                : "Profile DD target met";
             const failed = !categoryEligible || (!error && results.length > 0 && results.every(({ checks }) => checks.some((check) => check.status === "unmet")));
             const style = met ? "bg-emerald-50 text-emerald-950" : failed ? "bg-red-50 text-red-950" : "bg-amber-50 text-amber-950";
             return <details key={rule.id} className="mt-5 overflow-hidden rounded-xl border border-zinc-200">
                 <summary className={`cursor-pointer px-4 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-700 ${style}`}>
                     <span className="text-lg font-bold">{rule.pathway_name}</span>
-                    <span className="mt-2 block text-sm font-semibold">{age == null ? "Date of birth required" : !categoryEligible ? "Competition category not eligible for this ranking list" : met ? "Profile DD target met" : failed ? "DD target not met" : "Checks incomplete"}</span>
+                    <span className="mt-2 block text-sm font-semibold">{age == null ? "Date of birth required" : !categoryEligible ? "Competition category not eligible for this ranking list" : met ? metLabel : failed ? "DD target not met" : "Checks incomplete"}</span>
                 </summary>
                 <div className="space-y-4 p-4">
                     <p className="text-sm font-semibold">Age requirement: {rule.max_age == null ? `${rule.min_age}+` : `${rule.min_age}–${rule.max_age}`}</p>

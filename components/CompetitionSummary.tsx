@@ -1,4 +1,3 @@
-import DmtMobilityRequirements from "@/components/DmtMobilityRequirements";
 import { competesInEvent } from "@/lib/athlete-events";
 import DmtNationalTeamRequirements from "@/components/DmtNationalTeamRequirements";
 import NationalTeamRequirements from "@/components/NationalTeamRequirements";
@@ -11,8 +10,7 @@ import NationalsRequirements from "@/components/NationalsRequirements";
 import WagcRequirements from "@/components/WagcRequirements";
 import { WAGC_RULESET_YEAR } from "@/lib/wagc";
 import CompetitionRequirements from "@/components/CompetitionRequirements";
-import MobilityRequirements from "@/components/MobilityRequirements";
-import { canViewAthleteCompetitionSummary, competitionSeason, matchCompetitionLevel } from "@/lib/competition-age";
+import { canViewAthleteCompetitionSummary, competitionSeason } from "@/lib/competition-age";
 import BackLink from "@/components/BackLink";
 import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
@@ -41,20 +39,11 @@ export default async function CompetitionSummary({ athleteId, athleteCoachId }: 
     const showDmtQualifications = competesInEvent(athlete.dmt_level)
         && !/^level\s+[1-3]$/i.test(athlete.dmt_level?.trim() ?? "");
     const showQualifications = showTraQualifications || showDmtQualifications;
-    const sourceLevel = matchCompetitionLevel(levels ?? [], athlete.level, "TRI");
-    const [{ data: ddRequirements, error: ddRequirementsError }, { data: routines, error: routinesError }, { data: mobilityRequirements, error: mobilityError }, { data: wagcRequirements, error: wagcError }, { data: nationalsRequirements, error: nationalsError }] = await Promise.all([
+    const [{ data: ddRequirements, error: ddRequirementsError }, { data: routines, error: routinesError }, { data: wagcRequirements, error: wagcError }, { data: nationalsRequirements, error: nationalsError }] = await Promise.all([
         supabase.from("level_dd_requirements").select("level_id, gender, min_dd, max_dd")
             .in("level_id", (levels ?? []).map((level) => level.id)),
         supabase.from("routines").select("compulsory, custom_compulsory, optional_a, optional_a_difficulty, optional_b, optional_b_difficulty")
             .eq("athlete_id", Number(athleteId)).maybeSingle(),
-        sourceLevel?.id != null
-            ? supabase.from("qualification_requirements")
-                .select("id, qualification_type, source_level_id, target_level_id, gender, min_age, max_age, minimum_score, minimum_dd, score_basis, pathway_name, description, required_skill, ruleset_year")
-                .eq("qualification_type", "mobility")
-                .eq("source_level_id", sourceLevel.id)
-                .eq("ruleset_year", season.endYear)
-                .order("id")
-            : Promise.resolve({ data: [], error: null }),
         supabase.from("qualification_requirements")
             .select("id, qualification_type, source_level_id, target_level_id, gender, min_age, max_age, minimum_score, minimum_dd, score_basis, pathway_name, description, required_skill, ruleset_year")
             .eq("qualification_type", "international")
@@ -111,20 +100,6 @@ export default async function CompetitionSummary({ athleteId, athleteCoachId }: 
                     <h2 id="qualification-heading" className="mb-5 border-b-2 border-black pb-3 text-2xl font-bold text-black">Qualification standards</h2>
                     {showTraQualifications && <section aria-labelledby="qualification-tra-heading">
                         <h3 id="qualification-tra-heading" className="text-xl font-bold text-black">TRA</h3>
-                        <MobilityRequirements
-                    profileLevel={athlete.level}
-                    dateOfBirth={athlete.date_of_birth}
-                    gender={athlete.gender}
-                    levels={levels ?? []}
-                    year={season.endYear}
-                    requirements={mobilityRequirements ?? []}
-                    routines={[
-                        { name: "Optional A", value: routines?.optional_a ?? null, difficulty: routines?.optional_a_difficulty ?? null },
-                        { name: "Optional B", value: routines?.optional_b ?? null, difficulty: routines?.optional_b_difficulty ?? null },
-                    ]}
-                    error={levelsError ? "Competition levels could not be loaded." : mobilityError ? "Mobility requirements could not be loaded. Check read access to qualification_requirements." : undefined}
-                    routinesError={routinesError ? "Saved routines could not be loaded." : undefined}
-                />
                         <NationalsRequirements
                     profileLevel={athlete.level}
                     gender={athlete.gender}
@@ -159,7 +134,6 @@ export default async function CompetitionSummary({ athleteId, athleteCoachId }: 
                     </section>}
                     {showDmtQualifications && <section aria-labelledby="qualification-dmt-heading" className="mt-8">
                         <h3 id="qualification-dmt-heading" className="text-xl font-bold text-black">DMT</h3>
-                        <DmtMobilityRequirements athlete={athlete} year={season.endYear} />
                         <DmtNationalsRequirements athlete={athlete} year={season.endYear} />
                         <DmtWagcRequirements athlete={athlete} />
                         <DmtNationalTeamRequirements athlete={athlete} year={season.endYear} />
