@@ -19,10 +19,13 @@ type OptionalRoutine = {
     difficulty: number | null;
 };
 
+const bounceInputClass = "h-14 w-full max-w-64 rounded-xl border border-zinc-300 bg-white px-4 py-3 text-lg tabular-nums text-zinc-950 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-700";
+
 export default function DailyPlanForm({
     coachId,
     athleteId,
     planItems,
+    showHighestIndividualBounce,
     initialCheckedItems,
     initialActualAttempts,
     initialAttempts,
@@ -32,6 +35,7 @@ export default function DailyPlanForm({
     coachId: string;
     athleteId: string;
     planItems: PlanItem[];
+    showHighestIndividualBounce: boolean;
     initialCheckedItems: number[];
     initialActualAttempts: Record<number, string>;
     initialAttempts: Record<number, string>;
@@ -41,6 +45,7 @@ export default function DailyPlanForm({
     const [checkedItems, setCheckedItems] = useState<number[]>(initialCheckedItems);
     const [comments, setComments] = useState(initialComments);
     const [tenBounceSeconds, setTenBounceSeconds] = useState("");
+    const [highestIndividualBounce, setHighestIndividualBounce] = useState("");
     const [actualAttempts, setActualAttempts] = useState(initialActualAttempts);
     const [attempts, setAttempts] = useState(initialAttempts);
     const [submitting, setSubmitting] = useState(false);
@@ -177,6 +182,20 @@ export default function DailyPlanForm({
             return;
         }
 
+        const highestBounceValue = showHighestIndividualBounce && highestIndividualBounce.trim() !== ""
+            ? Math.fround(Number(highestIndividualBounce))
+            : null;
+
+        if (highestBounceValue != null && (!Number.isFinite(highestBounceValue) || highestBounceValue <= 0)) {
+            alert("Enter a valid highest individual bounce time greater than 0.");
+            return;
+        }
+
+        if (highestBounceValue != null && tenBounceValue == null) {
+            alert("Enter a 10-bounce time to save your highest individual bounce.");
+            return;
+        }
+
         const recordedAt = new Date().toISOString();
         const progressRows = [
             {
@@ -228,6 +247,7 @@ export default function DailyPlanForm({
                     athlete_id: Number(athleteId),
                     recorded_at: recordedAt,
                     difficulty: tenBounceValue,
+                    ...(highestBounceValue != null ? { highest_indv_bounce: highestBounceValue } : {}),
                     notes: comments.trim() || null,
                 });
 
@@ -257,6 +277,7 @@ export default function DailyPlanForm({
         setCheckedItems([]);
         setComments("");
         setTenBounceSeconds("");
+        setHighestIndividualBounce("");
 
         alert("Training submitted!");
         router.push(`/athletes/${coachId}/${athleteId}/progress`);
@@ -377,10 +398,31 @@ export default function DailyPlanForm({
                         value={tenBounceSeconds}
                         onChange={(event) => setTenBounceSeconds(event.target.value)}
                         aria-describedby="bounce-units"
-                        className="h-14 w-full max-w-64 rounded-xl border border-zinc-300 bg-white px-4 py-3 text-lg tabular-nums text-zinc-950 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-700"
+                        className={bounceInputClass}
                     />
                     <span id="bounce-units" className="text-base font-medium text-zinc-600">seconds</span>
                 </div>
+                {showHighestIndividualBounce && (
+                    <div className="mt-5">
+                        <label htmlFor="highest-individual-bounce" className="text-base font-semibold text-zinc-950">
+                            Highest individual bounce
+                        </label>
+                        <div className="mt-2 flex items-center gap-3">
+                            <input
+                                id="highest-individual-bounce"
+                                type="number"
+                                step="any"
+                                inputMode="decimal"
+                                placeholder="e.g. 1.730"
+                                value={highestIndividualBounce}
+                                onChange={(event) => setHighestIndividualBounce(event.target.value)}
+                                aria-describedby="highest-bounce-units highest-bounce-help"
+                                className={bounceInputClass}
+                            />
+                            <span id="highest-bounce-units" className="text-base font-medium text-zinc-600">seconds</span>
+                        </div>
+                    </div>
+                )}
             </section>
 
             <button

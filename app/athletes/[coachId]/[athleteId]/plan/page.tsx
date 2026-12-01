@@ -130,6 +130,7 @@ export default async function AthletePlanPage({ params }: PageProps) {
                     <DailyPlanForm
                         coachId={coachId}
                         athleteId={athleteId}
+                        showHighestIndividualBounce={!showCompulsory}
                         planItems={(planItems ?? []).filter((item) => showCompulsory || !isCompulsoryPlanItem(item.name ?? ""))}
                         initialCheckedItems={initialCheckedItems}
                         initialActualAttempts={initialActualAttempts}
