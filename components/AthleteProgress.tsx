@@ -1,4 +1,5 @@
 import BackLink from "@/components/BackLink";
+import SeniorBounceChart from "@/components/SeniorBounceChart";
 import RoutineProgressDashboard from "@/components/RoutineProgressDashboard";
 import { hasTrampolineCompulsory } from "@/lib/competition-compulsory";
 import type { createClient } from "@/lib/supabase/server";
@@ -25,11 +26,21 @@ export default async function AthleteProgress({
         return <p className="p-8 text-red-600">Error: {progressError.message}</p>;
     }
 
-    const { data: tenBounceRecords, error: tenBounceError } = await supabase
-        .from("ten_bounce_records")
-        .select("id, recorded_at, difficulty, notes")
-        .eq("athlete_id", athlete.id)
-        .order("recorded_at", { ascending: true });
+    const isSenior = athlete.level?.trim().toLowerCase() === "senior";
+    const [{ data: tenBounceRecords, error: tenBounceError }, seniorBounces] = await Promise.all([
+        supabase.from("ten_bounce_records")
+            .select("id, recorded_at, difficulty, notes")
+            .eq("athlete_id", athlete.id)
+            .order("recorded_at", { ascending: true }),
+        isSenior
+            ? supabase.from("ten_bounce_records")
+                .select("id, recorded_at, difficulty, highest_indv_bounce")
+                .eq("athlete_id", athlete.id)
+                .order("recorded_at", { ascending: false })
+                .order("id", { ascending: false })
+                .limit(10)
+            : null,
+    ]);
 
     if (tenBounceError) {
         return <p className="p-8 text-red-600">Error: {tenBounceError.message}</p>;
@@ -80,6 +91,10 @@ export default async function AthleteProgress({
                         profileDifficulty={showConsistency ? profileDifficulty : undefined}
                         progress={progress ?? []}
                         tenBounceRecords={tenBounceRecords ?? []}
+                        bounceChart={seniorBounces && <SeniorBounceChart
+                            records={seniorBounces.data?.slice().reverse() ?? []}
+                            unavailable={!!seniorBounces.error}
+                        />}
                     />
                 </section>
             </div>

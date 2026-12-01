@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { dateLabel, trainingDateKey } from "@/lib/training-date";
 import { optionalPlanItemType, type PlanItemCount } from "@/lib/training-consistency";
 import TrainingConsistency from "./TrainingConsistency";
@@ -25,11 +26,13 @@ export default function RoutineProgressDashboard({
     tenBounceRecords,
     showConsistency = false,
     profileDifficulty,
+    bounceChart,
 }: {
     progress: RoutineProgress[];
     showCompulsory: boolean;
     tenBounceRecords: TenBounceRecord[];
     showConsistency?: boolean;
+    bounceChart?: ReactNode;
     profileDifficulty?: Partial<Record<"optional" | "optional a" | "optional b", number | null>>;
 }) {
     const now = new Date();
@@ -136,6 +139,8 @@ export default function RoutineProgressDashboard({
                     </p>
                 </section>
             </div>
+
+            {bounceChart}
 
             {showConsistency && <TrainingConsistency showCompulsory={showCompulsory} sessions={consistencySessions} today={today} profileDifficulties={Object.values(profileDifficulty ?? {})} />}
 
