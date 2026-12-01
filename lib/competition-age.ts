@@ -29,13 +29,17 @@ export function competitionAge(dateOfBirth: string | null, year: number): number
     return year - y;
 }
 
-export function canViewAthleteCompetitionSummary(dateOfBirth: string | null, now = new Date()) {
+export function ageOnTrainingDate(dateOfBirth: string | null, now = new Date()) {
     const today = trainingDateKey(now);
-    if (!dateOfBirth) return false;
+    if (!dateOfBirth) return null;
     const ageThisYear = competitionAge(dateOfBirth, Number(today.slice(0, 4)));
-    if (ageThisYear == null) return false;
-    const age = ageThisYear - Number(today.slice(5) < dateOfBirth.slice(5));
-    return age >= 14;
+    if (ageThisYear == null) return null;
+    return ageThisYear - Number(today.slice(5) < dateOfBirth.slice(5));
+}
+
+export function canViewAthleteCompetitionSummary(dateOfBirth: string | null, now = new Date()) {
+    const age = ageOnTrainingDate(dateOfBirth, now);
+    return age != null && age >= 14;
 }
 
 export function isCombinedNoviceLevel(name: string | null) {

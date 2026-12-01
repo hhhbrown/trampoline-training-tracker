@@ -1,6 +1,5 @@
-import { hasTrampolineCompulsory } from "@/lib/competition-compulsory";
-import BackLink from "@/components/BackLink";
-import RoutineProgressDashboard from "@/components/RoutineProgressDashboard";
+import AthleteProgress from "@/components/AthleteProgress";
+import { ageOnTrainingDate } from "@/lib/competition-age";
 import { createClient } from "@/lib/supabase/server";
 
 type PageProps = {
@@ -16,7 +15,7 @@ export default async function AthleteProgressPage({ params }: PageProps) {
 
     const { data: athlete, error: athleteError } = await supabase
         .from("athletes")
-        .select("id, name, level")
+        .select("id, name, level, date_of_birth")
         .eq("id", Number(athleteId))
         .single();
 
@@ -24,53 +23,16 @@ export default async function AthleteProgressPage({ params }: PageProps) {
         return <p className="p-8 text-red-600">Error: {athleteError.message}</p>;
     }
 
-    const { data: progress, error: progressError } = await supabase
-        .from("routine_progress")
-        .select("id, recorded_at, routine_type, difficulty, completed_count")
-        .eq("athlete_id", Number(athleteId))
-        .order("recorded_at", { ascending: false });
+    const age = ageOnTrainingDate(athlete.date_of_birth);
+    const isSenior = athlete.level?.trim().toLowerCase() === "senior";
+    const showConsistency = isSenior && age != null && age >= 18;
 
-    if (progressError) {
-        return <p className="p-8 text-red-600">Error: {progressError.message}</p>;
-    }
-
-    const { data: tenBounceRecords, error: tenBounceError } = await supabase
-        .from("ten_bounce_records")
-        .select("id, recorded_at, difficulty, notes")
-        .eq("athlete_id", Number(athleteId))
-        .order("recorded_at", { ascending: true });
-
-    if (tenBounceError) {
-        return <p className="p-8 text-red-600">Error: {tenBounceError.message}</p>;
-    }
-
-    return (
-        <main className="min-h-screen bg-gradient-to-b from-zinc-50 to-red-400 px-4 pb-10 pt-24">
-            <div className="mx-auto max-w-7xl">
-                <BackLink href={`/athletes/${coachId}/${athleteId}`}>
-                    Back to Dashboard
-                </BackLink>
-
-                <div className="mb-8">
-                    <p className="text-sm font-medium uppercase tracking-wide text-red-600">
-                        Athlete Progress
-                    </p>
-                    <h1 className="mt-2 text-3xl font-bold text-black">
-                        {athlete.name}
-                    </h1>
-                    <div className="mt-3 inline-block rounded-full bg-black px-3 py-1 text-sm font-medium text-white">
-                        {athlete.level}
-                    </div>
-                </div>
-
-                <section>
-                    <RoutineProgressDashboard
-                        showCompulsory={hasTrampolineCompulsory(athlete.level)}
-                        progress={progress ?? []}
-                        tenBounceRecords={tenBounceRecords ?? []}
-                    />
-                </section>
-            </div>
-        </main>
-    );
+    return <AthleteProgress
+        supabase={supabase}
+        athlete={athlete}
+        showConsistency={showConsistency}
+        backHref={`/athletes/${coachId}/${athleteId}`}
+        backLabel="Back to Dashboard"
+        viewLabel="Athlete Progress"
+    />;
 }
