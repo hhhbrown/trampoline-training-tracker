@@ -1,5 +1,6 @@
+import { trampolineOptionals, type TrampolineOptionalFields } from "@/lib/trampoline-optionals";
 import { hasTrampolineCompulsory } from "@/lib/competition-compulsory";
-import { isCompulsoryPlanItem } from "@/lib/training-consistency";
+import { isTrainingPlanItemVisible } from "@/lib/training-consistency";
 import { dmtPrintLines } from "@/lib/dmt-print";
 import type { DDLookupEntry } from "@/lib/dd";
 import type { DmtSetDraft } from "@/lib/dmt-sets";
@@ -19,16 +20,12 @@ type PlanItem = {
     target: number | null;
 };
 
-type Routines = {
+type Routines = (TrampolineOptionalFields & {
     compulsory: string | null;
     custom_compulsory: string | null;
-    optional_a: string | null;
-    optional_a_difficulty: number | null;
-    optional_b: string | null;
-    optional_b_difficulty: number | null;
     skills: string | null;
     notes: string | null;
-} | null;
+}) | null;
 
 export default function PrintablePlanSheet({
     athlete,
@@ -49,15 +46,16 @@ export default function PrintablePlanSheet({
 }) {
     const today = new Date().toLocaleDateString("en-CA");
     const showCompulsory = hasTrampolineCompulsory(athlete.level);
-    const visibleItems = planItems.filter((item) => showCompulsory || !isCompulsoryPlanItem(item.name ?? ""));
+    const visibleItems = planItems.filter((item) => isTrainingPlanItemVisible(item.name, athlete.level));
     const rows = Array.from({ length: 15 }, (_, index) => visibleItems[index]);
 
     const compulsory =
         routines?.compulsory === "Level 5+"
             ? splitRoutine(routines.custom_compulsory)
             : compulsorySkills[routines?.compulsory ?? ""] ?? [];
-    const optionalA = splitRoutine(routines?.optional_a);
-    const optionalB = splitRoutine(routines?.optional_b);
+    const optionals = trampolineOptionals(athlete.level, routines)
+        .map((routine) => ({ ...routine, skills: splitRoutine(routine.value) }));
+    const columns = 2 + Number(showCompulsory) + optionals.length;
     const dmtLines = dmtPrintLines(dmtSets, dmtDDLookup, dmtDDLookupError);
 
     return (
@@ -76,18 +74,12 @@ export default function PrintablePlanSheet({
                         {showCompulsory && <th className="border border-black bg-yellow-300 p-1 text-left">
                             Compulsory
                         </th>}
-                        <th className="border border-black bg-yellow-300 p-1 text-left">
-                            Optional A
-                            <span className="block font-normal">
-                                DD: {routines?.optional_a_difficulty ?? ""}
-                            </span>
-                        </th>
-                        <th className="border border-black bg-yellow-300 p-1 text-left">
-                            Optional B
-                            <span className="block font-normal">
-                                DD: {routines?.optional_b_difficulty ?? ""}
-                            </span>
-                        </th>
+                        {optionals.map(({ slot, name, difficulty }) => (
+                            <th key={slot} className="border border-black bg-yellow-300 p-1 text-left">
+                                {name}
+                                <span className="block font-normal">DD: {difficulty ?? ""}</span>
+                            </th>
+                        ))}
                         <th className="border border-black bg-yellow-300 p-1"></th>
                     </tr>
                 </thead>
@@ -101,12 +93,9 @@ export default function PrintablePlanSheet({
                             {showCompulsory && <td className="border border-black p-1">
                                 {compulsory[index] ?? ""}
                             </td>}
-                            <td className="border border-black p-1">
-                                {optionalA[index] ?? ""}
-                            </td>
-                            <td className="border border-black p-1">
-                                {optionalB[index] ?? ""}
-                            </td>
+                            {optionals.map(({ slot, skills }) => (
+                                <td key={slot} className="border border-black p-1">{skills[index] ?? ""}</td>
+                            ))}
                             <td className="border border-black p-1"></td>
                         </tr>
                     ))}
@@ -114,14 +103,14 @@ export default function PrintablePlanSheet({
                     {competesInEvent(athlete.dmt_level) ? <>
                     <tr>
                         <td
-                            colSpan={showCompulsory ? 3 : 2}
+                            colSpan={3}
                             className="border border-black bg-yellow-300 p-1 text-center font-semibold"
                         >
                             DMT · {dmtSets[0]?.name || "Competitive set"}
                         </td>
                         <td
-                            colSpan={2}
-                            rowSpan={5}
+                            colSpan={columns - 3}
+                            rowSpan={dmtLines.length + 1}
                             className="border border-black p-1 align-top"
                         >
                             <p className="font-semibold">Skills to work on:</p>
@@ -145,11 +134,11 @@ export default function PrintablePlanSheet({
                     ))}
 
                     </> : (
-                        <tr><td colSpan={showCompulsory ? 5 : 4} className="border border-black p-2"><p className="font-semibold">Skills to work on:</p><p className="mt-1 whitespace-pre-line">{routines?.skills}</p></td></tr>
+                        <tr><td colSpan={columns} className="border border-black p-2"><p className="font-semibold">Skills to work on:</p><p className="mt-1 whitespace-pre-line">{routines?.skills}</p></td></tr>
                     )}
 
                     <tr>
-                        <td colSpan={showCompulsory ? 5 : 4} className="h-6 border border-black bg-red-700"></td>
+                        <td colSpan={columns} className="h-6 border border-black bg-red-700"></td>
                     </tr>
 
                     <tr>

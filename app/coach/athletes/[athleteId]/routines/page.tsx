@@ -51,6 +51,7 @@ export default async function RoutinesPage({ params }: PageProps) {
                     athleteId={athleteId}
                     athleteName={athlete?.name ?? ""}
                     routines={routines}
+                    trampolineLevel={athlete?.level ?? null}
                     showCompulsory={hasTrampolineCompulsory(athlete?.level)}
                     dmtLevel={athlete?.dmt_level ?? null}
                     dmtSets={dmt.drafts}

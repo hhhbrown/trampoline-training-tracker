@@ -1,3 +1,4 @@
+import { trampolineOptionalColumns, trampolineOptionals } from "@/lib/trampoline-optionals";
 import { competesInEvent } from "@/lib/athlete-events";
 import DmtNationalTeamRequirements from "@/components/DmtNationalTeamRequirements";
 import NationalTeamRequirements from "@/components/NationalTeamRequirements";
@@ -42,7 +43,7 @@ export default async function CompetitionSummary({ athleteId, athleteCoachId }: 
     const [{ data: ddRequirements, error: ddRequirementsError }, { data: routines, error: routinesError }, { data: wagcRequirements, error: wagcError }, { data: nationalsRequirements, error: nationalsError }] = await Promise.all([
         supabase.from("level_dd_requirements").select("level_id, gender, min_dd, max_dd")
             .in("level_id", (levels ?? []).map((level) => level.id)),
-        supabase.from("routines").select("compulsory, custom_compulsory, optional_a, optional_a_difficulty, optional_b, optional_b_difficulty")
+        supabase.from("routines").select(`compulsory, custom_compulsory, ${trampolineOptionalColumns}`)
             .eq("athlete_id", Number(athleteId)).maybeSingle(),
         supabase.from("qualification_requirements")
             .select("id, qualification_type, source_level_id, target_level_id, gender, min_age, max_age, minimum_score, minimum_dd, score_basis, pathway_name, description, required_skill, ruleset_year")
@@ -57,6 +58,8 @@ export default async function CompetitionSummary({ athleteId, athleteCoachId }: 
             .eq("ruleset_year", season.endYear)
             .order("id"),
     ]);
+
+    const optionalRoutines = trampolineOptionals(athlete.level, routines);
 
     return (
         <main className="min-h-screen bg-[#fffaf0] px-4 pb-10 pt-24 text-black sm:px-6" style={{ colorScheme: "light" }}>
@@ -106,10 +109,7 @@ export default async function CompetitionSummary({ athleteId, athleteCoachId }: 
                     levels={levels ?? []}
                     year={season.endYear}
                     requirements={nationalsRequirements ?? []}
-                    routines={[
-                        { name: "Optional A", value: routines?.optional_a ?? null, difficulty: routines?.optional_a_difficulty ?? null },
-                        { name: "Optional B", value: routines?.optional_b ?? null, difficulty: routines?.optional_b_difficulty ?? null },
-                    ]}
+                    routines={optionalRoutines}
                     error={levelsError ? "Competition levels could not be loaded." : nationalsError ? "Canadian Championships standards could not be loaded. Check read access to qualification_requirements." : undefined}
                     routinesError={routinesError ? "Saved routine DD could not be loaded." : undefined}
                 />
@@ -118,18 +118,12 @@ export default async function CompetitionSummary({ athleteId, athleteCoachId }: 
                     dateOfBirth={athlete.date_of_birth}
                     gender={athlete.gender}
                     profileLevel={athlete.level}
-                    routines={[
-                        { name: "Optional A", value: routines?.optional_a ?? null, difficulty: routines?.optional_a_difficulty ?? null },
-                        { name: "Optional B", value: routines?.optional_b ?? null, difficulty: routines?.optional_b_difficulty ?? null },
-                    ]}
+                    routines={optionalRoutines}
                     error={wagcError ? "WAGC requirements could not be loaded. Check read access to qualification_requirements." : undefined}
                     routinesError={routinesError ? "Saved routine DD could not be loaded." : undefined}
                 />
                         <NationalTeamRequirements athlete={athlete} year={season.endYear}
-                    routines={[
-                        { name: "Optional A", value: routines?.optional_a ?? null, difficulty: routines?.optional_a_difficulty ?? null },
-                        { name: "Optional B", value: routines?.optional_b ?? null, difficulty: routines?.optional_b_difficulty ?? null },
-                    ]}
+                    routines={optionalRoutines}
                     routinesError={routinesError ? "Saved routines could not be loaded." : undefined} />
                     </section>}
                     {showDmtQualifications && <section aria-labelledby="qualification-dmt-heading" className="mt-8">

@@ -1,5 +1,6 @@
 import AthleteProgress from "@/components/AthleteProgress";
 import { ageOnTrainingDate } from "@/lib/competition-age";
+import { isTrampolineSenior } from "@/lib/trampoline-optionals";
 import { createClient } from "@/lib/supabase/server";
 
 type PageProps = {
@@ -24,8 +25,7 @@ export default async function AthleteProgressPage({ params }: PageProps) {
     }
 
     const age = ageOnTrainingDate(athlete.date_of_birth);
-    const isSenior = athlete.level?.trim().toLowerCase() === "senior";
-    const showConsistency = isSenior && age != null && age >= 18;
+    const showConsistency = isTrampolineSenior(athlete.level) && age != null && age >= 18;
 
     return <AthleteProgress
         supabase={supabase}

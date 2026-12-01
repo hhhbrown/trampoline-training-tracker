@@ -1,3 +1,5 @@
+import { isTrampolineSenior, type OptionalPlanItem } from "./trampoline-optionals";
+
 export type PlanItemCount = {
     plan_item_id: number;
     name: string | null;
@@ -30,14 +32,21 @@ export function summarizeConsistency(items: PlanItemCount[]) {
 }
 
 export function optionalPlanItemType(name: string) {
-    const match = name.match(/^optionals?\b(?:\s+([ab])\b)?/i);
+    const match = name.trim().match(/^optionals?\b(?:\s+([a-d])\b)?/i);
     if (!match) return null;
     if (!match[1]) return "optional";
-    return match[1].toLowerCase() === "a" ? "optional a" : "optional b";
+    return `optional ${match[1].toLowerCase()}` as OptionalPlanItem;
 }
 
 export function isCompulsoryPlanItem(name: string) {
     return /^compulsor(?:y|ies)\b/i.test(name);
+}
+
+export function isTrainingPlanItemVisible(name: string | null, trampolineLevel: string | null) {
+    const itemName = (name ?? "").trim();
+    if (isTrampolineSenior(trampolineLevel)) return !isCompulsoryPlanItem(itemName);
+    const optional = optionalPlanItemType(itemName);
+    return optional !== "optional c" && optional !== "optional d";
 }
 
 export function consistencyFilterKey(item: PlanItemCount) {

@@ -1,3 +1,4 @@
+import { isTrampolineSenior, trampolineOptionalColumns, trampolineOptionals } from "@/lib/trampoline-optionals";
 import BackLink from "@/components/BackLink";
 import SeniorBounceChart from "@/components/SeniorBounceChart";
 import RoutineProgressDashboard from "@/components/RoutineProgressDashboard";
@@ -26,7 +27,7 @@ export default async function AthleteProgress({
         return <p className="p-8 text-red-600">Error: {progressError.message}</p>;
     }
 
-    const isSenior = athlete.level?.trim().toLowerCase() === "senior";
+    const isSenior = isTrampolineSenior(athlete.level);
     const [{ data: tenBounceRecords, error: tenBounceError }, seniorBounces] = await Promise.all([
         supabase.from("ten_bounce_records")
             .select("id, recorded_at, difficulty, notes")
@@ -48,7 +49,7 @@ export default async function AthleteProgress({
 
     const { data: routines, error: routinesError } = showConsistency
         ? await supabase.from("routines")
-            .select("optional_a, optional_a_difficulty, optional_b_difficulty")
+            .select(trampolineOptionalColumns)
             .eq("athlete_id", athlete.id)
             .maybeSingle()
         : { data: null, error: null };
@@ -57,12 +58,15 @@ export default async function AthleteProgress({
         return <p className="p-8 text-red-600">Error: {routinesError.message}</p>;
     }
 
-    const optionalA = routines?.optional_a_difficulty ?? null;
-    const optionalB = routines?.optional_b_difficulty ?? null;
+    const optionals = trampolineOptionals(athlete.level, routines);
+    const genericOptionalDifficulty = isSenior
+        ? optionals.find((routine) => routine.value?.trim() || routine.difficulty != null)?.difficulty
+        : routines?.optional_a?.trim()
+          ? routines.optional_a_difficulty
+          : routines?.optional_b_difficulty ?? routines?.optional_a_difficulty;
     const profileDifficulty = {
-        "optional a": optionalA,
-        "optional b": optionalB,
-        optional: routines?.optional_a?.trim() ? optionalA : optionalB ?? optionalA,
+        ...Object.fromEntries(optionals.map(({ planItemName, difficulty }) => [planItemName, difficulty])),
+        optional: genericOptionalDifficulty ?? null,
     };
 
     return (

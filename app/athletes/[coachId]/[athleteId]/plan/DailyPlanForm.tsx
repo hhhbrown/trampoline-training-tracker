@@ -1,5 +1,6 @@
 "use client";
 
+import type { OptionalPlanItem } from "@/lib/trampoline-optionals";
 import { useRef, useState } from "react";
 import { isCompulsoryPlanItem, optionalPlanItemType } from "@/lib/training-consistency";
 import { createClient } from "@/lib/supabase/client";
@@ -15,7 +16,8 @@ type PlanItem = {
 };
 
 type OptionalRoutine = {
-    planItemName: "optional a" | "optional b";
+    planItemName: OptionalPlanItem;
+    hasSkills: boolean;
     difficulty: number | null;
 };
 
@@ -162,14 +164,14 @@ export default function DailyPlanForm({
             }).reduce((total, item) => total + actualFor(item), 0);
 
         const genericOptionalCount = completedCount("optional");
-        const submittedOptionals = [...optionalRoutines];
-        for (const planItemName of ["optional a", "optional b"] as const) {
-            if (!submittedOptionals.some((routine) => routine.planItemName === planItemName) && completedCount(planItemName) > 0) {
-                submittedOptionals.push({ planItemName, difficulty: null });
+        const submittedOptionals = optionalRoutines.filter((routine) => routine.hasSkills || routine.difficulty != null);
+        for (const routine of optionalRoutines) {
+            if (!submittedOptionals.includes(routine) && completedCount(routine.planItemName) > 0) {
+                submittedOptionals.push(routine);
             }
         }
         if (submittedOptionals.length === 0 && genericOptionalCount > 0) {
-            submittedOptionals.push({ planItemName: "optional a", difficulty: null });
+            submittedOptionals.push({ planItemName: "optional a", hasSkills: false, difficulty: null });
         }
         const tenBounceValue =
             tenBounceSeconds.trim() === "" ? null : Number(tenBounceSeconds);

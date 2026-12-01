@@ -1,6 +1,7 @@
 "use client";
 
-import { isCompulsoryPlanItem } from "@/lib/training-consistency";
+import { trampolineOptionals } from "@/lib/trampoline-optionals";
+import { isTrainingPlanItemVisible } from "@/lib/training-consistency";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
@@ -10,7 +11,7 @@ type EditPlanFormProps = {
     coachId: string;
     athleteId: string;
     planItems: PlanItem[];
-    showCompulsory: boolean;
+    trampolineLevel: string | null;
     planId: number;
     copyAthletes: { id: number; name: string }[];
     copyAthletesError?: string;
@@ -29,12 +30,12 @@ type EditablePlanItem = PlanItem & {
 export default function EditPlanForm({
     coachId,
     planItems,
-    showCompulsory,
+    trampolineLevel,
     planId,
     copyAthletes,
     copyAthletesError,
 }: EditPlanFormProps) {
-    const [items, setItems] = useState<EditablePlanItem[]>(() => planItems.filter((item) => showCompulsory || !isCompulsoryPlanItem(item.name ?? "")));
+    const [items, setItems] = useState<EditablePlanItem[]>(() => planItems.filter((item) => isTrainingPlanItemVisible(item.name, trampolineLevel)));
     const [deletedIds, setDeletedIds] = useState<number[]>([]);
     const [draggedId, setDraggedId] = useState<number | null>(null);
     const [copyAthleteId, setCopyAthleteId] = useState("");
@@ -58,7 +59,7 @@ export default function EditPlanForm({
                 .from("plan_items").select("name, target").eq("plan_id", sourcePlan.id)
                 .order("sort_order").order("id");
             if (itemsError) throw new Error(itemsError.message);
-            const sourceItems = sourceRows?.filter((item) => showCompulsory || !isCompulsoryPlanItem(item.name ?? ""));
+            const sourceItems = sourceRows?.filter((item) => isTrainingPlanItemVisible(item.name, trampolineLevel));
             if (!sourceItems?.length) throw new Error(`${source.name}’s daily plan has no turns to copy.`);
             if (!window.confirm(`Replace all rows in this editor with ${sourceItems.length} rows from ${source.name}’s daily plan? Changes are only saved when you click Save Plan.`)) return;
 
@@ -193,6 +194,9 @@ export default function EditPlanForm({
             </div>
 
             <p id="reorder-help" className="mt-3 text-xs text-zinc-600">Drag the handles to reorder, or focus a handle and use the arrow keys. Save Plan to keep the order.</p>
+            <datalist id="trampoline-optional-turns">
+                {trampolineOptionals(trampolineLevel, null).map(({ slot, name }) => <option key={slot} value={name} />)}
+            </datalist>
             <div className="mt-4 rounded-xl border border-zinc-200 bg-white p-4">
                 <div aria-hidden="true" className="mb-2 grid grid-cols-[28px_minmax(0,1fr)_60px_52px] gap-2 text-xs font-semibold text-zinc-600 sm:grid-cols-[32px_minmax(0,1fr)_80px_64px] sm:gap-3">
                     <span />
@@ -235,6 +239,7 @@ export default function EditPlanForm({
                                 aria-label={`Row ${index + 1} assignment`}
                                 value={item.name ?? ""}
                                 placeholder="Turn"
+                                list="trampoline-optional-turns"
                                 onChange={(e) => setItems(items.map((current) => current.id === item.id ? { ...current, name: e.target.value } : current))}
                                 className="min-w-0 w-full rounded-lg border border-zinc-300 px-2 py-2 text-sm text-zinc-950 focus:outline-none focus:ring-2 focus:ring-red-700"
                             />

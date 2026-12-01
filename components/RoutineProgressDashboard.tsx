@@ -1,3 +1,4 @@
+import { type OptionalPlanItem } from "@/lib/trampoline-optionals";
 import type { ReactNode } from "react";
 import { dateLabel, trainingDateKey } from "@/lib/training-date";
 import { optionalPlanItemType, type PlanItemCount } from "@/lib/training-consistency";
@@ -33,7 +34,7 @@ export default function RoutineProgressDashboard({
     tenBounceRecords: TenBounceRecord[];
     showConsistency?: boolean;
     bounceChart?: ReactNode;
-    profileDifficulty?: Partial<Record<"optional" | "optional a" | "optional b", number | null>>;
+    profileDifficulty?: Partial<Record<"optional" | OptionalPlanItem, number | null>>;
 }) {
     const now = new Date();
     const today = trainingDateKey(now);
@@ -190,7 +191,7 @@ function DailyRoutineAverageCard({ progress, today, showCompulsory }: { progress
     );
 }
 
-function withRecordedDifficulty(progress: RoutineProgress[], profileDifficulty: Partial<Record<"optional" | "optional a" | "optional b", number | null>> = {}) {
+function withRecordedDifficulty(progress: RoutineProgress[], profileDifficulty: Partial<Record<"optional" | OptionalPlanItem, number | null>> = {}) {
     const optionalDifficulties = new Map<string, Set<number | null>>();
     for (const entry of progress) {
         if (entry.routine_type !== "optional") continue;

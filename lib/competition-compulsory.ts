@@ -1,5 +1,7 @@
+import { isTrampolineSenior } from "./trampoline-optionals";
+
 export function hasTrampolineCompulsory(level: string | null | undefined) {
-    return level?.trim().toLowerCase() !== "senior";
+    return !isTrampolineSenior(level);
 }
 
 export function requiresAdvancedCompulsory(levelName: string) {

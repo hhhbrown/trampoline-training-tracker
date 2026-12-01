@@ -1,5 +1,6 @@
 "use client";
 
+import { trampolineOptionals, type OptionalSlot, type TrampolineOptionalFields } from "@/lib/trampoline-optionals";
 import DmtSetFields from "@/components/DmtSetFields";
 import { MAX_DMT_SETS, emptyDmtSet, dmtValidation, saveDmtSet, type DmtSetDraft } from "@/lib/dmt-sets";
 import { competesInEvent } from "@/lib/athlete-events";
@@ -15,6 +16,7 @@ type EditRoutinesFormProps = {
     athleteId: string;
     athleteName: string;
     showCompulsory: boolean;
+    trampolineLevel: string | null;
     dmtLevel: string | null;
     dmtSets: DmtSetDraft[];
     dmtError?: string | null;
@@ -27,18 +29,14 @@ type EditRoutinesFormProps = {
     synPartnerName?: string;
     ddLookup: DDLookupEntry[];
     ddLookupError?: string;
-    routines: {
+    routines: (TrampolineOptionalFields & {
         id: number;
         athlete_id: number;
         compulsory: string | null;
         custom_compulsory: string | null;
-        optional_a: string | null;
-        optional_a_difficulty: number | null;
-        optional_b: string | null;
-        optional_b_difficulty: number | null;
         skills: string | null;
         notes: string | null;
-    } | null;
+    }) | null;
 };
 
 export default function EditRoutinesForm({
@@ -46,6 +44,7 @@ export default function EditRoutinesForm({
     athleteId,
     athleteName,
     showCompulsory,
+    trampolineLevel,
     dmtLevel,
     dmtSets,
     dmtError,
@@ -72,22 +71,25 @@ export default function EditRoutinesForm({
     const [customCompulsory, setCustomCompulsory] = useState(
         routines?.custom_compulsory ?? ""
     );
-    const [optionalA, setOptionalA] = useState(routines?.optional_a ?? "");
-    const [optionalADifficulty, setOptionalADifficulty] = useState<string | null>(() => {
-        const saved = routines?.optional_a_difficulty;
-        const calculated = calculateDD(routines?.optional_a ?? "", ddLookup).total;
-        return saved != null && (ddLookupError || saved !== calculated) ? String(saved) : null;
+    const [optionalDrafts, setOptionalDrafts] = useState(() =>
+        trampolineOptionals(trampolineLevel, routines).map((routine) => {
+            const value = routine.value ?? "";
+            const calculated = calculateDD(value, ddLookup).total;
+            const manualDD = routine.difficulty != null && (ddLookupError || routine.difficulty !== calculated)
+                ? String(routine.difficulty) : null;
+            return { slot: routine.slot, name: routine.name, value, manualDD };
+        })
+    );
+    const optionals = optionalDrafts.map((draft) => {
+        const calculation = calculateDD(draft.value, ddLookup);
+        const effectiveDD = draft.manualDD ?? (ddLookupError ? "" : calculation.total?.toFixed(2) ?? "");
+        return { ...draft, calculation, effectiveDD };
     });
-    const [optionalB, setOptionalB] = useState(routines?.optional_b ?? "");
-    const [optionalBDifficulty, setOptionalBDifficulty] = useState<string | null>(() => {
-        const saved = routines?.optional_b_difficulty;
-        const calculated = calculateDD(routines?.optional_b ?? "", ddLookup).total;
-        return saved != null && (ddLookupError || saved !== calculated) ? String(saved) : null;
-    });
-    const calculationA = calculateDD(optionalA, ddLookup);
-    const calculationB = calculateDD(optionalB, ddLookup);
-    const effectiveA = optionalADifficulty ?? (ddLookupError ? "" : calculationA.total?.toFixed(2) ?? "");
-    const effectiveB = optionalBDifficulty ?? (ddLookupError ? "" : calculationB.total?.toFixed(2) ?? "");
+
+    function updateOptional(slot: OptionalSlot, changes: { value?: string; manualDD?: string | null }) {
+        setOptionalDrafts((current) => current.map((draft) => draft.slot === slot ? { ...draft, ...changes } : draft));
+    }
+
     const [synDrafts, setSynDrafts] = useState<SynchroDraft[]>(() => (synRoutines.length ? synRoutines : [null]).map((record) => synchroDraft(record, ddLookup, ddLookupError)));
     const [saving, setSaving] = useState(false);
     const showSyn = synEligible && synStorageAvailable;
@@ -101,11 +103,11 @@ export default function EditRoutinesForm({
     async function handleSave() {
         if (saving) return;
         const synDDs = showSyn ? synDrafts.map((draft) => synchroDifficulty(draft, ddLookup, ddLookupError)) : [];
-        if ([effectiveA, effectiveB, ...synDDs].some((value) => value !== "" && (!Number.isFinite(Number(value)) || Number(value) < 0))) {
+        if ([...optionals.map((routine) => routine.effectiveDD), ...synDDs].some((value) => value !== "" && (!Number.isFinite(Number(value)) || Number(value) < 0))) {
             alert("Enter a valid DD of 0 or more.");
             return;
         }
-        if (ddLookupError && ((optionalA.trim() && effectiveA === "") || (optionalB.trim() && effectiveB === "") || (showSyn && synDrafts.some((draft, index) => draft.skills.trim() && synDDs[index] === "")))) {
+        if (ddLookupError && (optionals.some((routine) => routine.value.trim() && routine.effectiveDD === "") || (showSyn && synDrafts.some((draft, index) => draft.skills.trim() && synDDs[index] === "")))) {
             alert("Automatic DD calculation is unavailable. Enter DD manually before saving.");
             return;
         }
@@ -125,12 +127,10 @@ export default function EditRoutinesForm({
                 compulsory,
                 custom_compulsory: compulsory === "Level 5+" ? customCompulsory.trim() || null : null,
             } : {}),
-            optional_a: optionalA,
-            optional_a_difficulty:
-                effectiveA === "" ? null : Number(effectiveA),
-            optional_b: optionalB,
-            optional_b_difficulty:
-                effectiveB === "" ? null : Number(effectiveB),
+            ...Object.fromEntries(optionals.flatMap(({ slot, value, effectiveDD }) => [
+                [`optional_${slot}`, value],
+                [`optional_${slot}_difficulty`, effectiveDD === "" ? null : Number(effectiveDD)],
+            ])),
             skills,
             notes,
         };
@@ -212,8 +212,22 @@ export default function EditRoutinesForm({
                         </div>
                     )}
                     <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                        <RoutineEditor id="optional-a" title="Optional A" value={optionalA} onChange={setOptionalA} difficulty={effectiveA} onDifficultyChange={(value) => setOptionalADifficulty(value === "" ? null : value)} calculation={calculationA} manual={optionalADifficulty !== null} onUseCalculated={() => setOptionalADifficulty(null)} calculationError={ddLookupError} rows={Math.max(10, optionalA.split("\n").length)} />
-                        <RoutineEditor id="optional-b" title="Optional B" value={optionalB} onChange={setOptionalB} difficulty={effectiveB} onDifficultyChange={(value) => setOptionalBDifficulty(value === "" ? null : value)} calculation={calculationB} manual={optionalBDifficulty !== null} onUseCalculated={() => setOptionalBDifficulty(null)} calculationError={ddLookupError} rows={Math.max(10, optionalB.split("\n").length)} />
+                        {optionals.map(({ slot, name, value, manualDD, calculation, effectiveDD }) => (
+                            <RoutineEditor
+                                key={slot}
+                                id={`optional-${slot}`}
+                                title={name}
+                                value={value}
+                                onChange={(value) => updateOptional(slot, { value })}
+                                difficulty={effectiveDD}
+                                onDifficultyChange={(value) => updateOptional(slot, { manualDD: value || null })}
+                                calculation={calculation}
+                                manual={manualDD !== null}
+                                onUseCalculated={() => updateOptional(slot, { manualDD: null })}
+                                calculationError={ddLookupError}
+                                rows={Math.max(10, value.split("\n").length)}
+                            />
+                        ))}
                     </div>
                 </section>
 

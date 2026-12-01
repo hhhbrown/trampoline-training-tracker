@@ -1,4 +1,3 @@
-import { hasTrampolineCompulsory } from "@/lib/competition-compulsory";
 import { createClient } from "@/lib/supabase/server";
 import EditPlanForm from "./EditPlanForm";
 
@@ -60,7 +59,7 @@ export default async function CoachEditPlanPage({ params }: PageProps) {
                     athleteId={athleteId}
                     planId={plan.id}
                     planItems={planItems ?? []}
-                    showCompulsory={hasTrampolineCompulsory(athlete?.level)}
+                    trampolineLevel={athlete?.level ?? null}
                     copyAthletes={copyAthletes ?? []}
                     copyAthletesError={copyAthletesError ? "Unable to load athletes for copying. Reload to try again." : undefined}
                 />

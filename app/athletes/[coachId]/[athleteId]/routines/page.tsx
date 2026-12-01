@@ -1,3 +1,4 @@
+import { trampolineOptionals } from "@/lib/trampoline-optionals";
 import { hasTrampolineCompulsory } from "@/lib/competition-compulsory";
 import { loadDmtDDLookup } from "@/lib/dmt-dd";
 import DmtSetSummary from "@/components/DmtSetSummary";
@@ -92,8 +93,9 @@ export default async function AthleteRoutinesPage({ params }: PageProps) {
                                 value={skills.join("\n")}
                                 emptyMessage="No compulsory routine selected yet."
                             />}
-                            <RoutineCard title="Optional A" value={routines?.optional_a} difficulty={routines?.optional_a_difficulty} />
-                            <RoutineCard title="Optional B" value={routines?.optional_b} difficulty={routines?.optional_b_difficulty} />
+                            {trampolineOptionals(athlete.level, routines).map(({ slot, name, value, difficulty }) => (
+                                <RoutineCard key={slot} title={name} value={value} difficulty={difficulty} />
+                            ))}
                         </div>
                     </section>
 

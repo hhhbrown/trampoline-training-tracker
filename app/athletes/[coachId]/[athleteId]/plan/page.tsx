@@ -1,5 +1,5 @@
-import { hasTrampolineCompulsory } from "@/lib/competition-compulsory";
-import { isCompulsoryPlanItem } from "@/lib/training-consistency";
+import { isTrampolineSenior, trampolineOptionalColumns, trampolineOptionals } from "@/lib/trampoline-optionals";
+import { isTrainingPlanItemVisible } from "@/lib/training-consistency";
 import { createClient } from "@/lib/supabase/server";
 import DailyPlanForm from "./DailyPlanForm";
 import BackLink from "@/components/BackLink";
@@ -52,7 +52,7 @@ export default async function AthletePlanPage({ params }: PageProps) {
 
     const { data: routines, error: routinesError } = await supabase
         .from("routines")
-        .select("optional_a, optional_a_difficulty, optional_b, optional_b_difficulty")
+        .select(trampolineOptionalColumns)
         .eq("athlete_id", Number(athleteId))
         .maybeSingle();
 
@@ -60,24 +60,8 @@ export default async function AthletePlanPage({ params }: PageProps) {
         return <p className="p-8 text-red-600">Error: {routinesError.message}</p>;
     }
 
-    const splitRoutine = (value: string | null | undefined) =>
-        (value ?? "")
-            .split("\n")
-            .map((skill) => skill.trim())
-            .filter(Boolean);
-
-    const optionalRoutines = [
-        {
-            planItemName: "optional a" as const,
-            skills: splitRoutine(routines?.optional_a),
-            difficulty: routines?.optional_a_difficulty ?? null,
-        },
-        {
-            planItemName: "optional b" as const,
-            skills: splitRoutine(routines?.optional_b),
-            difficulty: routines?.optional_b_difficulty ?? null,
-        },
-    ].filter((routine) => routine.skills.length > 0);
+    const optionalRoutines = trampolineOptionals(athlete.level, routines);
+    const isSenior = isTrampolineSenior(athlete.level);
 
     const latestByItem = new Map<number, NonNullable<typeof logs>[number]>();
 
@@ -105,8 +89,6 @@ export default async function AthletePlanPage({ params }: PageProps) {
 
     const initialComments = logs?.[0]?.comments ?? "";
 
-    const showCompulsory = hasTrampolineCompulsory(athlete.level);
-
     return (
         <main className="min-h-screen bg-zinc-50 px-4 pb-10 pt-24 text-zinc-950 sm:px-6">
             <div className="mx-auto max-w-3xl">
@@ -130,15 +112,16 @@ export default async function AthletePlanPage({ params }: PageProps) {
                     <DailyPlanForm
                         coachId={coachId}
                         athleteId={athleteId}
-                        showHighestIndividualBounce={!showCompulsory}
-                        planItems={(planItems ?? []).filter((item) => showCompulsory || !isCompulsoryPlanItem(item.name ?? ""))}
+                        showHighestIndividualBounce={isSenior}
+                        planItems={(planItems ?? []).filter((item) => isTrainingPlanItemVisible(item.name, athlete.level))}
                         initialCheckedItems={initialCheckedItems}
                         initialActualAttempts={initialActualAttempts}
                         initialAttempts={initialAttempts}
                         initialComments={initialComments}
                         optionalRoutines={optionalRoutines.map((routine) => ({
                             planItemName: routine.planItemName,
-                            difficulty: routine.difficulty,
+                            hasSkills: Boolean(routine.value?.trim()),
+                            difficulty: isSenior || routine.value?.trim() ? routine.difficulty : null,
                         }))}
                     />
                 </section>

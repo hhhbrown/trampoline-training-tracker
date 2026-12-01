@@ -1,3 +1,4 @@
+import { trampolineOptionalColumns } from "@/lib/trampoline-optionals";
 import { loadDmtDDLookup } from "@/lib/dmt-dd";
 import { competesInEvent } from "@/lib/athlete-events";
 import { emptyDmtSet, loadDmtSets } from "@/lib/dmt-sets";
@@ -45,7 +46,7 @@ export default async function PrintPlansPage({ params }: PageProps) {
 
           const { data: routines } = await supabase
             .from("routines")
-            .select("compulsory, custom_compulsory, optional_a, optional_a_difficulty, optional_b, optional_b_difficulty, skills, notes")
+            .select(`compulsory, custom_compulsory, ${trampolineOptionalColumns}, skills, notes`)
             .eq("athlete_id", athlete.id)
             .maybeSingle();
 

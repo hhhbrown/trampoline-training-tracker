@@ -1,3 +1,4 @@
+import { trampolineOptionals, type TrampolineOptionalFields } from "@/lib/trampoline-optionals";
 import CompulsoryRequirements from "./CompulsoryRequirements";
 import { requiresAdvancedCompulsory } from "@/lib/competition-compulsory";
 import { matchDDRequirement, assessDD, type LevelDDRequirement } from "@/lib/competition-dd";
@@ -11,14 +12,10 @@ export default function CompetitionRequirements({ dateOfBirth, profileLevel, gen
     year: number;
     lookupError?: string;
     ddRequirements: LevelDDRequirement[];
-    routines: {
+    routines: (TrampolineOptionalFields & {
         compulsory: string | null;
         custom_compulsory: string | null;
-        optional_a: string | null;
-        optional_a_difficulty: number | null;
-        optional_b: string | null;
-        optional_b_difficulty: number | null;
-    } | null;
+    }) | null;
     ddLookupError?: string;
     routinesError?: string;
 }) {
@@ -39,10 +36,7 @@ export default function CompetitionRequirements({ dateOfBirth, profileLevel, gen
 
 
     const ddRequirement = matchDDRequirement(ddRequirements, level?.id, gender);
-    const optionalRoutines = [
-        { name: "Optional A", value: routines?.optional_a, difficulty: routines?.optional_a_difficulty },
-        { name: "Optional B", value: routines?.optional_b, difficulty: routines?.optional_b_difficulty },
-    ].filter((routine) => routine.value?.trim());
+    const optionalRoutines = trampolineOptionals(profileLevel, routines).filter((routine) => routine.value?.trim());
     const ddIssue = levelIssue ?? (lookupError ? "Competition level requirements unavailable"
         : !level ? "No matching TRI level"
         : ddLookupError ?? routinesError ?? (!ddRequirement ? "No DD requirements found for this level and gender category" : null));
