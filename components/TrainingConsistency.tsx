@@ -10,12 +10,13 @@ const trainingTime = new Intl.DateTimeFormat("en-CA", {
     minute: "2-digit",
 });
 
-export default function TrainingConsistency({ sessions, today, profileDifficulties }: {
+export default function TrainingConsistency({ sessions, today, profileDifficulties, showCompulsory }: {
     sessions: ConsistencySession[];
     today: string;
+    showCompulsory: boolean;
     profileDifficulties: (number | null)[];
 }) {
-    const [filter, setFilter] = useState("compulsory");
+    const [selectedFilter, setFilter] = useState<string>();
     const [selectedId, setSelectedId] = useState<number>();
     const currentMonth = today.slice(0, 7);
     const previousDate = new Date(`${currentMonth}-01T00:00:00Z`);
@@ -30,6 +31,7 @@ export default function TrainingConsistency({ sessions, today, profileDifficulti
             })
         ),
     ])].sort((a, b) => a.localeCompare(b, "en-CA", { numeric: true }));
+    const filter = selectedFilter ?? (showCompulsory ? "compulsory" : optionalFilters[0] ?? "");
     const matching = sessions.flatMap((session) => {
         const items = (session.plan_item_counts ?? []).filter((item) => consistencyFilterKey(item) === filter);
         const day = trainingDateKey(session.recorded_at);
@@ -58,7 +60,8 @@ export default function TrainingConsistency({ sessions, today, profileDifficulti
                 <label className="grid gap-1 text-sm font-semibold text-white">
                     Show
                     <select value={filter} onChange={(event) => setFilter(event.target.value)} className="min-h-11 max-w-64 rounded-lg border border-zinc-300 bg-white px-3 text-zinc-950">
-                        <option value="compulsory">Compulsory</option>
+                        {showCompulsory && <option value="compulsory">Compulsory</option>}
+                        {!showCompulsory && !optionalFilters.length && <option value="">No optionals available</option>}
                         {optionalFilters.map((key) => (
                             <option key={key} value={key}>
                                 {key === "optional:unknown" ? "Optionals · DD unrecorded" : `Optionals · ${key.slice("optional:".length)} DD`}

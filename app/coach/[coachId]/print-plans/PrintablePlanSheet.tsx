@@ -1,3 +1,5 @@
+import { hasTrampolineCompulsory } from "@/lib/competition-compulsory";
+import { isCompulsoryPlanItem } from "@/lib/training-consistency";
 import { dmtPrintLines } from "@/lib/dmt-print";
 import type { DDLookupEntry } from "@/lib/dd";
 import type { DmtSetDraft } from "@/lib/dmt-sets";
@@ -46,7 +48,9 @@ export default function PrintablePlanSheet({
     dmtDDLookupError?: string | null;
 }) {
     const today = new Date().toLocaleDateString("en-CA");
-    const rows = Array.from({ length: 15 }, (_, index) => planItems[index]);
+    const showCompulsory = hasTrampolineCompulsory(athlete.level);
+    const visibleItems = planItems.filter((item) => showCompulsory || !isCompulsoryPlanItem(item.name ?? ""));
+    const rows = Array.from({ length: 15 }, (_, index) => visibleItems[index]);
 
     const compulsory =
         routines?.compulsory === "Level 5+"
@@ -69,9 +73,9 @@ export default function PrintablePlanSheet({
                         <th className="h-4 w-20 border border-black bg-zinc-200 p-1 text-left">
                             {athlete.level}
                         </th>
-                        <th className="border border-black bg-yellow-300 p-1 text-left">
+                        {showCompulsory && <th className="border border-black bg-yellow-300 p-1 text-left">
                             Compulsory
-                        </th>
+                        </th>}
                         <th className="border border-black bg-yellow-300 p-1 text-left">
                             Optional A
                             <span className="block font-normal">
@@ -94,9 +98,9 @@ export default function PrintablePlanSheet({
                             <td className="border border-black bg-zinc-100 p-1 text-center">
                                 {index + 1}
                             </td>
-                            <td className="border border-black p-1">
+                            {showCompulsory && <td className="border border-black p-1">
                                 {compulsory[index] ?? ""}
-                            </td>
+                            </td>}
                             <td className="border border-black p-1">
                                 {optionalA[index] ?? ""}
                             </td>
@@ -110,7 +114,7 @@ export default function PrintablePlanSheet({
                     {competesInEvent(athlete.dmt_level) ? <>
                     <tr>
                         <td
-                            colSpan={3}
+                            colSpan={showCompulsory ? 3 : 2}
                             className="border border-black bg-yellow-300 p-1 text-center font-semibold"
                         >
                             DMT · {dmtSets[0]?.name || "Competitive set"}
@@ -141,11 +145,11 @@ export default function PrintablePlanSheet({
                     ))}
 
                     </> : (
-                        <tr><td colSpan={5} className="border border-black p-2"><p className="font-semibold">Skills to work on:</p><p className="mt-1 whitespace-pre-line">{routines?.skills}</p></td></tr>
+                        <tr><td colSpan={showCompulsory ? 5 : 4} className="border border-black p-2"><p className="font-semibold">Skills to work on:</p><p className="mt-1 whitespace-pre-line">{routines?.skills}</p></td></tr>
                     )}
 
                     <tr>
-                        <td colSpan={5} className="h-6 border border-black bg-red-700"></td>
+                        <td colSpan={showCompulsory ? 5 : 4} className="h-6 border border-black bg-red-700"></td>
                     </tr>
 
                     <tr>

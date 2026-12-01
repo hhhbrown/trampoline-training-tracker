@@ -18,10 +18,11 @@ type BounceRecord = {
     notes: string | null;
 };
 
-export default function ActivityCalendar({ progress, tenBounceRecords, today }: {
+export default function ActivityCalendar({ progress, tenBounceRecords, today, showCompulsory }: {
     progress: RoutineRecord[];
     tenBounceRecords: BounceRecord[];
     today: string;
+    showCompulsory: boolean;
 }) {
     const [month, setMonth] = useState(today.slice(0, 7));
     const [selected, setSelected] = useState(today);
@@ -40,7 +41,7 @@ export default function ActivityCalendar({ progress, tenBounceRecords, today }: 
     }
     const routines = routinesByDay.get(selected) ?? [];
     const bounces = bouncesByDay.get(selected) ?? [];
-    const sortedRoutines = [...routines].sort((a, b) => a.recorded_at.localeCompare(b.recorded_at) || a.id - b.id);
+    const sortedRoutines = routines.filter((entry) => showCompulsory || entry.routine_type !== "compulsory").sort((a, b) => a.recorded_at.localeCompare(b.recorded_at) || a.id - b.id);
 
     const hasLogs = routines.length > 0 || bounces.length > 0;
     const completed = (type: string) => routines.filter((entry) => entry.routine_type === type).reduce((sum, entry) => sum + entry.completed_count, 0);
@@ -99,7 +100,7 @@ export default function ActivityCalendar({ progress, tenBounceRecords, today }: 
                     {hasLogs ? (
                         <>
                             <dl className="mt-5 grid grid-cols-2 gap-4">
-                                <div><dt className="text-sm text-zinc-600">Compulsories</dt><dd className="mt-1 text-3xl font-bold text-red-700">{completed("compulsory")}</dd></div>
+                                {showCompulsory && <div><dt className="text-sm text-zinc-600">Compulsories</dt><dd className="mt-1 text-3xl font-bold text-red-700">{completed("compulsory")}</dd></div>}
                                 <div><dt className="text-sm text-zinc-600">Optionals</dt><dd className="mt-1 text-3xl font-bold text-red-700">{completed("optional")}</dd></div>
                             </dl>
                             <ul className="mt-5 space-y-3">

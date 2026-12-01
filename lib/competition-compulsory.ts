@@ -1,6 +1,11 @@
+export function hasTrampolineCompulsory(level: string | null | undefined) {
+    return level?.trim().toLowerCase() !== "senior";
+}
+
 export function requiresAdvancedCompulsory(levelName: string) {
+    if (!hasTrampolineCompulsory(levelName)) return false;
     const name = levelName.trim().toLowerCase();
-    if (["novice", "novice / level 5", "junior", "senior"].includes(name)) return true;
+    if (["novice", "novice / level 5", "junior"].includes(name)) return true;
     const numbered = /^level\s+(\d+)$/.exec(name);
     return numbered != null && Number(numbered[1]) >= 5;
 }

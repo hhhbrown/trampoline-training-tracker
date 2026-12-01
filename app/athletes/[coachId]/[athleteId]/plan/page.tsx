@@ -1,3 +1,5 @@
+import { hasTrampolineCompulsory } from "@/lib/competition-compulsory";
+import { isCompulsoryPlanItem } from "@/lib/training-consistency";
 import { createClient } from "@/lib/supabase/server";
 import DailyPlanForm from "./DailyPlanForm";
 import BackLink from "@/components/BackLink";
@@ -103,6 +105,8 @@ export default async function AthletePlanPage({ params }: PageProps) {
 
     const initialComments = logs?.[0]?.comments ?? "";
 
+    const showCompulsory = hasTrampolineCompulsory(athlete.level);
+
     return (
         <main className="min-h-screen bg-zinc-50 px-4 pb-10 pt-24 text-zinc-950 sm:px-6">
             <div className="mx-auto max-w-3xl">
@@ -126,7 +130,7 @@ export default async function AthletePlanPage({ params }: PageProps) {
                     <DailyPlanForm
                         coachId={coachId}
                         athleteId={athleteId}
-                        planItems={planItems ?? []}
+                        planItems={(planItems ?? []).filter((item) => showCompulsory || !isCompulsoryPlanItem(item.name ?? ""))}
                         initialCheckedItems={initialCheckedItems}
                         initialActualAttempts={initialActualAttempts}
                         initialAttempts={initialAttempts}

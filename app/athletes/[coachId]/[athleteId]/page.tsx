@@ -1,3 +1,4 @@
+import { hasTrampolineCompulsory } from "@/lib/competition-compulsory";
 import AthleteEventSummary from "@/components/AthleteEventSummary";
 import { canViewAthleteCompetitionSummary } from "@/lib/competition-age";
 import Link from "next/link";
@@ -29,7 +30,9 @@ export default async function AthleteDashboardPage({ params }: PageProps) {
     const resources = [
         {
             title: "Current Routines",
-            description: "Review your compulsory and optional routines.",
+            description: hasTrampolineCompulsory(athlete.level)
+                ? "Review your compulsory and optional routines."
+                : "Review your optional routines.",
             href: `${athletePath}/routines`,
             icon: "routines" as const,
         },

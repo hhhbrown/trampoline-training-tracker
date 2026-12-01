@@ -1,5 +1,6 @@
 "use client";
 
+import { hasTrampolineCompulsory } from "@/lib/competition-compulsory";
 import { useState } from "react";
 import AthleteEventsFields, { type ExternalPartnerOption, type PartnerOption } from "@/components/AthleteEventsFields";
 import { prepareEventPayload, eventValidation, type AthleteEvents } from "@/lib/athlete-events";
@@ -90,11 +91,11 @@ export default function AddAthleteForm({
                 name: "Daily Drills",
                 target: null,
             },
-            {
+            ...(hasTrampolineCompulsory(level) ? [{
                 plan_id: newPlan.id,
                 name: "Compulsory",
                 target: null,
-            },
+            }] : []),
             {
                 plan_id: newPlan.id,
                 name: "Optional",

@@ -1,3 +1,4 @@
+import { hasTrampolineCompulsory } from "@/lib/competition-compulsory";
 import { loadDmtDDLookup } from "@/lib/dmt-dd";
 import { competesInEvent } from "@/lib/athlete-events";
 import { emptyDmtSet, loadDmtSets } from "@/lib/dmt-sets";
@@ -50,6 +51,7 @@ export default async function RoutinesPage({ params }: PageProps) {
                     athleteId={athleteId}
                     athleteName={athlete?.name ?? ""}
                     routines={routines}
+                    showCompulsory={hasTrampolineCompulsory(athlete?.level)}
                     dmtLevel={athlete?.dmt_level ?? null}
                     dmtSets={dmt.drafts}
                     dmtError={dmt.error}

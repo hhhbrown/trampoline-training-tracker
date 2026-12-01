@@ -14,6 +14,7 @@ type EditRoutinesFormProps = {
     coachId: string;
     athleteId: string;
     athleteName: string;
+    showCompulsory: boolean;
     dmtLevel: string | null;
     dmtSets: DmtSetDraft[];
     dmtError?: string | null;
@@ -44,6 +45,7 @@ export default function EditRoutinesForm({
     coachId,
     athleteId,
     athleteName,
+    showCompulsory,
     dmtLevel,
     dmtSets,
     dmtError,
@@ -119,9 +121,10 @@ export default function EditRoutinesForm({
 
         const payload = {
             athlete_id: Number(athleteId),
-            compulsory,
-            custom_compulsory:
-                compulsory === "Level 5+" ? customCompulsory.trim() || null : null,
+            ...(showCompulsory ? {
+                compulsory,
+                custom_compulsory: compulsory === "Level 5+" ? customCompulsory.trim() || null : null,
+            } : {}),
             optional_a: optionalA,
             optional_a_difficulty:
                 effectiveA === "" ? null : Number(effectiveA),
@@ -189,23 +192,25 @@ export default function EditRoutinesForm({
             <div className="mt-6 space-y-7">
                 <section aria-labelledby="trampoline-edit-heading">
                     <h2 id="trampoline-edit-heading" className="mb-3 text-xl font-bold text-black">Trampoline</h2>
-                    <div className="overflow-hidden rounded-xl border border-red-200 bg-white shadow-sm">
-                        <div className="border-b border-red-200 bg-red-50 px-4 py-3">
-                            <label htmlFor="routine-compulsory" className="text-base font-bold text-black">Compulsory</label>
-                        </div>
-                        <div className="p-4">
-                        <select id="routine-compulsory" value={compulsory} onChange={(e) => setCompulsory(e.target.value)} className={fieldStyle}>
-                            <option value="">Select Level</option>
-                            {compulsoryOptions.map((routine) => <option key={routine} value={routine}>{routine}</option>)}
-                        </select>
-                        {compulsory === "Level 5+" && (
-                            <div className="mt-4">
-                                <label htmlFor="routine-custom-compulsory" className="mb-2 block text-sm font-semibold text-black">Custom Compulsory</label>
-                                <textarea id="routine-custom-compulsory" value={customCompulsory} onChange={(e) => setCustomCompulsory(e.target.value)} placeholder="One skill per line" rows={10} className={fieldStyle} />
+                    {showCompulsory && (
+                        <div className="overflow-hidden rounded-xl border border-red-200 bg-white shadow-sm">
+                            <div className="border-b border-red-200 bg-red-50 px-4 py-3">
+                                <label htmlFor="routine-compulsory" className="text-base font-bold text-black">Compulsory</label>
                             </div>
-                        )}
+                            <div className="p-4">
+                                <select id="routine-compulsory" value={compulsory} onChange={(e) => setCompulsory(e.target.value)} className={fieldStyle}>
+                                    <option value="">Select Level</option>
+                                    {compulsoryOptions.map((routine) => <option key={routine} value={routine}>{routine}</option>)}
+                                </select>
+                                {compulsory === "Level 5+" && (
+                                    <div className="mt-4">
+                                        <label htmlFor="routine-custom-compulsory" className="mb-2 block text-sm font-semibold text-black">Custom Compulsory</label>
+                                        <textarea id="routine-custom-compulsory" value={customCompulsory} onChange={(e) => setCustomCompulsory(e.target.value)} placeholder="One skill per line" rows={10} className={fieldStyle} />
+                                    </div>
+                                )}
+                            </div>
                         </div>
-                    </div>
+                    )}
                     <div className="mt-4 grid gap-4 sm:grid-cols-2">
                         <RoutineEditor id="optional-a" title="Optional A" value={optionalA} onChange={setOptionalA} difficulty={effectiveA} onDifficultyChange={(value) => setOptionalADifficulty(value === "" ? null : value)} calculation={calculationA} manual={optionalADifficulty !== null} onUseCalculated={() => setOptionalADifficulty(null)} calculationError={ddLookupError} rows={Math.max(10, optionalA.split("\n").length)} />
                         <RoutineEditor id="optional-b" title="Optional B" value={optionalB} onChange={setOptionalB} difficulty={effectiveB} onDifficultyChange={(value) => setOptionalBDifficulty(value === "" ? null : value)} calculation={calculationB} manual={optionalBDifficulty !== null} onUseCalculated={() => setOptionalBDifficulty(null)} calculationError={ddLookupError} rows={Math.max(10, optionalB.split("\n").length)} />

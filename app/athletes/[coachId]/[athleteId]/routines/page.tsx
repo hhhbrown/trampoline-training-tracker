@@ -1,3 +1,4 @@
+import { hasTrampolineCompulsory } from "@/lib/competition-compulsory";
 import { loadDmtDDLookup } from "@/lib/dmt-dd";
 import DmtSetSummary from "@/components/DmtSetSummary";
 import { emptyDmtSet, loadDmtSets } from "@/lib/dmt-sets";
@@ -51,6 +52,7 @@ export default async function AthleteRoutinesPage({ params }: PageProps) {
         ? await Promise.all([loadDmtSets(supabase, Number(athleteId), athlete?.dmt_level), loadDmtDDLookup(supabase)])
         : [{ drafts: [emptyDmtSet()], error: null }, { entries: [], error: null }];
 
+    const showCompulsory = hasTrampolineCompulsory(athlete.level);
     const skills: string[] =
         routines?.compulsory === "Level 5+"
             ? (routines.custom_compulsory ?? "")
@@ -84,12 +86,12 @@ export default async function AthleteRoutinesPage({ params }: PageProps) {
                 <div className="space-y-10">
                     <section aria-labelledby="trampoline-heading">
                         <h2 id="trampoline-heading" className="mb-4 text-xl font-bold text-red-900">Trampoline</h2>
-                        <div className="grid items-start gap-5 md:grid-cols-2 xl:grid-cols-3">
-                            <RoutineCard
+                        <div className={`grid items-start gap-5 md:grid-cols-2 ${showCompulsory ? "xl:grid-cols-3" : ""}`}>
+                            {showCompulsory && <RoutineCard
                                 title={routines?.compulsory === "Level 5+" ? "Compulsory" : routines?.compulsory || "Compulsory"}
                                 value={skills.join("\n")}
                                 emptyMessage="No compulsory routine selected yet."
-                            />
+                            />}
                             <RoutineCard title="Optional A" value={routines?.optional_a} difficulty={routines?.optional_a_difficulty} />
                             <RoutineCard title="Optional B" value={routines?.optional_b} difficulty={routines?.optional_b_difficulty} />
                         </div>

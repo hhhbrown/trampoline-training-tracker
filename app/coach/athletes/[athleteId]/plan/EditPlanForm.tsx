@@ -1,5 +1,6 @@
 "use client";
 
+import { isCompulsoryPlanItem } from "@/lib/training-consistency";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
@@ -9,6 +10,7 @@ type EditPlanFormProps = {
     coachId: string;
     athleteId: string;
     planItems: PlanItem[];
+    showCompulsory: boolean;
     planId: number;
     copyAthletes: { id: number; name: string }[];
     copyAthletesError?: string;
@@ -27,11 +29,12 @@ type EditablePlanItem = PlanItem & {
 export default function EditPlanForm({
     coachId,
     planItems,
+    showCompulsory,
     planId,
     copyAthletes,
     copyAthletesError,
 }: EditPlanFormProps) {
-    const [items, setItems] = useState<EditablePlanItem[]>(planItems);
+    const [items, setItems] = useState<EditablePlanItem[]>(() => planItems.filter((item) => showCompulsory || !isCompulsoryPlanItem(item.name ?? "")));
     const [deletedIds, setDeletedIds] = useState<number[]>([]);
     const [draggedId, setDraggedId] = useState<number | null>(null);
     const [copyAthleteId, setCopyAthleteId] = useState("");
@@ -51,10 +54,11 @@ export default function EditPlanForm({
             if (planError) throw new Error(planError.message);
             if (!sourcePlan) throw new Error(`${source.name} has no daily plan to copy.`);
 
-            const { data: sourceItems, error: itemsError } = await supabase
+            const { data: sourceRows, error: itemsError } = await supabase
                 .from("plan_items").select("name, target").eq("plan_id", sourcePlan.id)
                 .order("sort_order").order("id");
             if (itemsError) throw new Error(itemsError.message);
+            const sourceItems = sourceRows?.filter((item) => showCompulsory || !isCompulsoryPlanItem(item.name ?? ""));
             if (!sourceItems?.length) throw new Error(`${source.name}’s daily plan has no turns to copy.`);
             if (!window.confirm(`Replace all rows in this editor with ${sourceItems.length} rows from ${source.name}’s daily plan? Changes are only saved when you click Save Plan.`)) return;
 

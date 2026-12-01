@@ -1,3 +1,4 @@
+import { hasTrampolineCompulsory } from "@/lib/competition-compulsory";
 import BackLink from "@/components/BackLink";
 import RoutineProgressDashboard from "@/components/RoutineProgressDashboard";
 import { createClient } from "@/lib/supabase/server";
@@ -79,6 +80,7 @@ export default async function CoachAthleteProgressPage({ params }: PageProps) {
 
                 <section>
                     <RoutineProgressDashboard
+                        showCompulsory={hasTrampolineCompulsory(athlete.level)}
                         showConsistency
                         profileDifficulty={profileDifficulty}
                         progress={progress ?? []}

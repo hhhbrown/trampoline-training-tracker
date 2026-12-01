@@ -20,19 +20,22 @@ type TenBounceRecord = {
 };
 
 export default function RoutineProgressDashboard({
-    progress,
+    progress: recordedProgress,
+    showCompulsory,
     tenBounceRecords,
     showConsistency = false,
     profileDifficulty,
 }: {
     progress: RoutineProgress[];
+    showCompulsory: boolean;
     tenBounceRecords: TenBounceRecord[];
     showConsistency?: boolean;
     profileDifficulty?: Partial<Record<"optional" | "optional a" | "optional b", number | null>>;
 }) {
     const now = new Date();
     const today = trainingDateKey(now);
-    const consistencySessions = showConsistency ? withRecordedDifficulty(progress, profileDifficulty) : [];
+    const consistencySessions = showConsistency ? withRecordedDifficulty(recordedProgress, profileDifficulty) : [];
+    const progress = showCompulsory ? recordedProgress : recordedProgress.filter((entry) => entry.routine_type !== "compulsory");
 
     const activity = getWeeklyActivity(progress, today);
     const monthly = getMonthlyActivity(progress, now);
@@ -43,7 +46,7 @@ export default function RoutineProgressDashboard({
     const personalBest = tenBounceRecords.length
         ? Math.max(...tenBounceRecords.map((entry) => entry.difficulty))
         : null;
-    const latestRecordedAt = progress[0]?.recorded_at;
+    const latestRecordedAt = recordedProgress[0]?.recorded_at;
     const latestProgress = latestRecordedAt
         ? progress.filter((entry) => entry.recorded_at === latestRecordedAt)
         : [];
@@ -83,24 +86,24 @@ export default function RoutineProgressDashboard({
                     progress={latestProgress}
                     tenBounce={latestTenBounce}
                 />
-                {showConsistency && <DailyRoutineAverageCard progress={progress} today={today} />}
+                {showConsistency && <DailyRoutineAverageCard progress={recordedProgress} today={today} showCompulsory={showCompulsory} />}
                 <DifficultyRecordCard difficulty={difficultyRecord} />
             </div>
 
             <section className="rounded-[28px] border border-zinc-200 bg-white p-5 shadow-sm sm:p-7">
                     <div className="flex flex-wrap items-start justify-between gap-4">
-                        <PanelHeading title="Last week" subtitle="Compulsory and optional routines completed each day" />
+                        <PanelHeading title="Last week" subtitle={showCompulsory ? "Compulsory and optional routines completed each day" : "Optional routines completed each day"} />
                         <div className="flex gap-4 text-xs font-medium text-zinc-500">
-                            <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-red-300" />Compulsory</span>
+                            {showCompulsory && <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-red-300" />Compulsory</span>}
                             <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-red-700" />Optional</span>
                         </div>
                     </div>
 
                     <div className="mt-8 flex h-64 items-end gap-3 border-b border-zinc-100 sm:gap-5">
                         {activity.map((day) => (
-                            <div key={day.date} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end" title={`${day.date}: ${day.compulsory} compulsory, ${day.optional} optional`}>
+                            <div key={day.date} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end" title={`${day.date}: ${showCompulsory ? `${day.compulsory} compulsory, ` : ""}${day.optional} optional`}>
                                 <div className="flex h-full w-full items-end justify-center gap-1 sm:gap-2">
-                                    <Bar value={day.compulsory} peak={peak} color="bg-red-300" />
+                                    {showCompulsory && <Bar value={day.compulsory} peak={peak} color="bg-red-300" />}
                                     <Bar value={day.optional} peak={peak} color="bg-red-700" />
                                 </div>
                                 <span className="mt-3 pb-3 text-sm font-medium text-zinc-500">{day.label}</span>
@@ -110,7 +113,7 @@ export default function RoutineProgressDashboard({
             </section>
 
             <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
-                <MonthlyRoutinesCard monthly={monthly} />
+                <MonthlyRoutinesCard monthly={monthly} showCompulsory={showCompulsory} />
                 <section className="flex min-h-80 flex-col justify-between rounded-[28px] border border-zinc-900 bg-zinc-950 p-7 text-white shadow-sm">
                     <div className="flex items-center justify-between">
                         <div>
@@ -134,10 +137,11 @@ export default function RoutineProgressDashboard({
                 </section>
             </div>
 
-            {showConsistency && <TrainingConsistency sessions={consistencySessions} today={today} profileDifficulties={Object.values(profileDifficulty ?? {})} />}
+            {showConsistency && <TrainingConsistency showCompulsory={showCompulsory} sessions={consistencySessions} today={today} profileDifficulties={Object.values(profileDifficulty ?? {})} />}
 
             <ActivityCalendar
-                progress={progress}
+                showCompulsory={showCompulsory}
+                progress={recordedProgress}
                 tenBounceRecords={tenBounceRecords}
                 today={today}
             />
@@ -145,7 +149,7 @@ export default function RoutineProgressDashboard({
     );
 }
 
-function DailyRoutineAverageCard({ progress, today }: { progress: RoutineProgress[]; today: string }) {
+function DailyRoutineAverageCard({ progress, today, showCompulsory }: { progress: RoutineProgress[]; today: string; showCompulsory: boolean }) {
     const month = today.slice(0, 7);
     const trainingDays = new Set<string>();
     const totals = { compulsory: 0, optional: 0 };
@@ -167,7 +171,7 @@ function DailyRoutineAverageCard({ progress, today }: { progress: RoutineProgres
                 {([
                     ["compulsory", "Compulsory"],
                     ["optional", "Optionals"],
-                ] as const).map(([type, label]) => (
+                ] as const).filter(([type]) => showCompulsory || type !== "compulsory").map(([type, label]) => (
                     <div key={type} className="flex items-baseline justify-between gap-x-3 py-2">
                         <dt className="text-sm font-semibold">{label}</dt>
                         <dd className="text-xl font-bold tabular-nums">{dayCount ? formatAverage.format(totals[type] / dayCount) : "—"}</dd>
@@ -205,15 +209,15 @@ function withRecordedDifficulty(progress: RoutineProgress[], profileDifficulty: 
     });
 }
 
-function MonthlyRoutinesCard({ monthly }: { monthly: ReturnType<typeof getMonthlyActivity> }) {
+function MonthlyRoutinesCard({ monthly, showCompulsory }: { monthly: ReturnType<typeof getMonthlyActivity>; showCompulsory: boolean }) {
     return (
         <section aria-labelledby="monthly-routines-heading" className="rounded-[28px] border border-red-200 bg-white p-6 shadow-sm sm:p-7">
             <h2 id="monthly-routines-heading" className="text-2xl font-extrabold tracking-tight text-zinc-950 sm:text-3xl">Routines this month</h2>
-            <div className="mt-6 grid gap-5 sm:grid-cols-2">
+            <div className={`mt-6 grid gap-5 ${showCompulsory ? "sm:grid-cols-2" : ""}`}>
                 {([
                     ["compulsory", "Compulsories"],
                     ["optional", "Optionals"],
-                ] as const).map(([type, title]) => {
+                ] as const).filter(([type]) => showCompulsory || type !== "compulsory").map(([type, title]) => {
                     const current = monthly.current[type];
                     const previous = monthly.previous[type];
                     const remaining = Math.max(previous - current, 0);
