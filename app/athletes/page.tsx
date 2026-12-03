@@ -43,6 +43,12 @@ export default async function CoachSelectionPage() {
                             </Link>
                         ))}
                     </div>
+                    <Link
+                        href="/leaderboard"
+                        className="mx-1 mt-6 inline-flex min-h-11 items-center rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-800 hover:bg-red-50"
+                    >
+                        Leaderboard
+                    </Link>
                 </div>
 
             </div>

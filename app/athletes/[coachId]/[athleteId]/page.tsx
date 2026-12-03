@@ -29,6 +29,12 @@ export default async function AthleteDashboardPage({ params }: PageProps) {
     const athletePath = `/athletes/${coachId}/${athleteId}`;
     const resources = [
         {
+            title: "Athlete Leaderboard",
+            description: "See the club’s all-time DD records and monthly optional completion totals.",
+            href: "/leaderboard",
+            icon: "progress" as const,
+        },
+        {
             title: "Current Routines",
             description: hasTrampolineCompulsory(athlete.level)
                 ? "Review your compulsory and optional routines."

@@ -42,6 +42,12 @@ export default async function CoachAthletesPage({ params }: PageProps) {
                 </h1>
                 <div className="mt-5 mb-8 flex flex-wrap gap-3">
                     <Link
+                        href="/leaderboard"
+                        className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+                    >
+                        Leaderboard
+                    </Link>
+                    <Link
                         href={`/coach/${coachId}/conditioning`}
                         className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
                     >
