@@ -1,46 +1,34 @@
 # Trampoline Training Tracker
 
-A full-stack web application for trampoline gymnastics coaches and athletes to manage training plans, routines, and athlete workflows.
+A full-stack web app to track trampoline training. Coaches set daily training plans, athletes record their turns, and both can review progress over time.
 
-The project was built to solve real coaching workflow challenges and explore full-stack web development with modern React technologies.
+A coach might assign three compulsory routines. An athlete who completes three in five attempts meets the target with **60% consistency**. Recording both numbers lets the coach see how reliably the athlete performs the routine over time.
 
-## Features
+Automates checks for planned routines against canadian competition rules, and allows coaches to quickly export plans into PDFs.
 
-### Athlete
+## Architecture
 
-- Select a coach
-- View assigned training plans
-- View routines
-- Check turns for the day
-- Submit training log
+The project runs as one **Next.js App Router** application. React and Tailwind CSS handle the interface, TypeScript and Zod define request contracts. Supabase provides authentication and PostgreSQL storage.
 
-### Coach
+Server Components call services directly for the initial render. Interactive forms use same-origin HTTP requests. This keeps database access on the server and avoids fetching the app's own API during page rendering.
 
-- Add and remove athletes
-- Edit athlete information
-- Create and update daily training plans
-- Create and update routines
+### Follow a training plan submission
 
-## Tech Stack
+1. The [daily plan form](src/frontend/forms/DailyPlanForm.tsx) queues draft edits and waits for pending saves before submitting.
+2. The [training API client](src/frontend/api/training.ts) sends the athlete’s entries to the [controller](src/backend/controllers/training.ts). The [schema](src/backend/validators/training.ts) rejects unexpected fields such as a client-supplied difficulty.
+3. The [service](src/backend/services/training.ts) verifies group membership, checks that selected turns are still visible and loads current targets and routine difficulty.
+4. The [domain rules](src/domain/training/training.ts) validate counts and bounce times and distribute completed turns across routines.
+5. The [repository](src/backend/repositories/training.ts) writes progress, optionally records bounce data and clears the draft.
 
-- Next.js (App Router)
-- TypeScript
-- Tailwind CSS
-- Supabase (PostgreSQL)
-- Vercel
+## HTTP API
 
-## Purpose
-
-This project simplifies common coaching workflows by:
-
-- Reducing paper-based training plans
-- Organizing athlete training information
-- Simplifying communication between coaches
-- Creating printable training sheets for younger athletes
-
-## Future Improvements
-
-- Email athlete training log submissions
-- Coach analytics dashboard
-- Drag and drop plan editing
-- Drill bank
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | `/api/coach/session` | Sign in with the club coach password |
+| POST | `/api/coaches/:coachId/athletes` | Add an athlete and starter plan |
+| PUT, DELETE | `/api/athletes/:athleteId` | Edit or remove an athlete |
+| GET, PUT | `/api/athletes/:athleteId/plan` | Read a plan for copying or save changes |
+| PUT | `/api/athletes/:athleteId/routines` | Save trampoline, synchro and DMT routines |
+| PUT | `/api/coaches/:coachId/conditioning` | Save weekly conditioning |
+| PUT | `/api/coaches/:coachId/daily-drills` | Save weekly drills |
+| PATCH, POST | `/api/coaches/:coachId/athletes/:athleteId/training` | Save a draft edit or submit training |
