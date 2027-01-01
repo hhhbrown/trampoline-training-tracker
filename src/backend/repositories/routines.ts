@@ -37,3 +37,7 @@ export function findPrintableAthletes(client: SupabaseClient, coachId: number) {
         .eq("coach_id", coachId)
         .order("name");
 }
+
+export function listRoutineSources(client: SupabaseClient, athleteId: number) {
+    return client.from("athletes").select("id, name, level").neq("id", athleteId).order("name");
+}

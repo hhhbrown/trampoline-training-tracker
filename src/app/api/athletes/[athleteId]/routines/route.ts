@@ -1,1 +1,1 @@
-export { saveRoutines as PUT } from "@/backend/controllers/routines";
+export { copySource as GET, saveRoutines as PUT } from "@/backend/controllers/routines";

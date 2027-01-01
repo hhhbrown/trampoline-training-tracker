@@ -28,7 +28,7 @@ Server Components call services directly for the initial render. Interactive for
 | POST | `/api/coaches/:coachId/athletes` | Add an athlete and starter plan |
 | PUT, DELETE | `/api/athletes/:athleteId` | Edit or remove an athlete |
 | GET, PUT | `/api/athletes/:athleteId/plan` | Read a plan for copying or save changes |
-| PUT | `/api/athletes/:athleteId/routines` | Save trampoline, synchro and DMT routines |
+| GET, PUT | `/api/athletes/:athleteId/routines` | Read routines for copying or save trampoline, synchro and DMT routines |
 | PUT | `/api/coaches/:coachId/conditioning` | Save weekly conditioning |
 | PUT | `/api/coaches/:coachId/daily-drills` | Save weekly drills |
 | PATCH, POST | `/api/coaches/:coachId/athletes/:athleteId/training` | Save a draft edit or submit training |

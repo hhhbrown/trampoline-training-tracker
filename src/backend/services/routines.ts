@@ -1,3 +1,5 @@
+import type { RoutineCopy } from "@/domain/routine-copy";
+import { ServiceError } from "../errors";
 import { athleteProfile } from "../repositories/athletes";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { loadDmtDDLookup } from "@/backend/repositories/dmt-dd";
@@ -50,16 +52,18 @@ export async function getRoutines(athleteId: number, coachId?: number) {
     const context = await routineContext(client, athleteId, coachId);
     if (context.error !== null) return context;
 
-    const [routine, dmtDD, lookup] = await Promise.all([
+    const [routine, dmtDD, lookup, sources] = await Promise.all([
         routines.findRoutines(client, athleteId),
         competesInEvent(context.athlete.dmt_level) ? loadDmtDDLookup(client) : { entries: [], error: null },
         coachId === undefined ? routines.readDDLookup(client) : null,
+        coachId === undefined ? routines.listRoutineSources(client, athleteId) : null,
     ]);
     if (routine.error) return { error: "Routines could not be loaded." } as const;
 
     return {
         ...context,
         routines: routine.data,
+        sources: sources?.data ?? null,
         dmtDD,
         ddLookup: lookup?.data ?? [],
         ddLookupError: lookup && !lookup.data?.length
@@ -169,4 +173,35 @@ export async function updateRoutines(client: SupabaseClient, athleteId: number, 
     } catch {
         return { error: "Some routine changes may have saved. Check the drafts and try again.", synchro, dmtSets };
     }
+}
+
+export async function getRoutineCopies(client: SupabaseClient, athleteId: number) {
+    const context = await routineContext(client, athleteId);
+    if (context.error !== null) throw new ServiceError("missing", context.error);
+    const { data, error } = await routines.findRoutines(client, athleteId);
+    if (error) throw error;
+    const copies: RoutineCopy[] = [];
+    if (context.showCompulsory && data?.compulsory) {
+        const level = data.compulsory;
+        const custom = level === "Level 5+" ? data.custom_compulsory ?? "" : "";
+        if (level !== "Level 5+" || custom.trim()) {
+            copies.push({ kind: "compulsory", label: level === "Level 5+" ? "Custom compulsory" : level, level, custom });
+        }
+    }
+    for (const { slot, name, value, difficulty } of trampolineOptionals(context.athlete.level, data)) {
+        if (value?.trim()) copies.push({ kind: "optional", label: name, slot, skills: value, difficulty });
+    }
+    const syn = context.syn.data;
+    if (syn?.skills?.length) {
+        copies.push({ kind: "synchro", label: "Synchro", skills: syn.skills.join("\n"), difficulty: syn.difficulty });
+    }
+    for (const set of context.dmt.drafts) {
+        if (!set.passes.some(pass => pass.firstCode.trim())) continue;
+        copies.push({
+            kind: "dmt",
+            label: `DMT · ${set.name} (${set.passes.length} passes)`,
+            passes: set.passes.map(({ firstPlacement, firstCode, dismountCode }) => ({ firstPlacement, firstCode, dismountCode })),
+        });
+    }
+    return copies;
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import CopyRoutine, { type RoutineSource } from "./CopyRoutine";
+import { copyPasses, type RoutineCopy } from "@/domain/routine-copy";
 import { Button } from "@/frontend/components/Button";
 import { trampolineOptionals, type OptionalSlot, type TrampolineOptionalFields } from "@/domain/trampoline/trampoline-optionals";
 import DmtSetFields from "@/frontend/components/dmt/DmtSetFields";
@@ -16,6 +18,7 @@ type EditRoutinesFormProps = {
     coachId: string;
     athleteId: string;
     athleteName: string;
+    sources: RoutineSource[] | null;
     showCompulsory: boolean;
     trampolineLevel: string | null;
     dmtLevel: string | null;
@@ -43,6 +46,7 @@ export default function EditRoutinesForm({
     coachId,
     athleteId,
     athleteName,
+    sources,
     showCompulsory,
     trampolineLevel,
     dmtLevel,
@@ -95,6 +99,35 @@ export default function EditRoutinesForm({
     const [dmtDrafts, setDmtDrafts] = useState(dmtSets.slice(0, MAX_DMT_SETS));
     const [skills, setSkills] = useState(routines?.skills ?? "");
     const [notes, setNotes] = useState(routines?.notes ?? "");
+
+    function destinations(routine: RoutineCopy) {
+        switch (routine.kind) {
+            case "compulsory": return showCompulsory ? ["Compulsory"] : [];
+            case "optional": return optionalDrafts.map(draft => draft.name);
+            case "synchro": return showSyn ? [synPartnerName ? `Synchro (shared with ${synPartnerName})` : "Synchro"] : [];
+            case "dmt":
+                if (!competesInEvent(dmtLevel) || dmtError || dmtDrafts[0]?.passes.length !== routine.passes.length) return [];
+                return dmtDrafts.map((set, i) => set.name || `Set ${i + 1}`);
+        }
+    }
+
+    function copyRoutine(routine: RoutineCopy, index: number) {
+        if (routine.kind === "compulsory") {
+            setCompulsory(routine.level);
+            setCustomCompulsory(routine.custom);
+        } else if (routine.kind === "dmt") {
+            setDmtDrafts(current => current.map((set, i) => i === index ? copyPasses(set, routine.passes) : set));
+        } else {
+            const { skills, difficulty } = routine;
+            const manualDD = difficulty != null && (ddLookupError || difficulty !== calculateDD(skills, ddLookup).total)
+                ? String(difficulty) : null;
+            if (routine.kind === "optional") {
+                updateOptional(optionalDrafts[index].slot, { value: skills, manualDD });
+            } else {
+                setSyn(current => ({ ...current, skills, manualDifficulty: manualDD }));
+            }
+        }
+    }
 
     async function handleSave() {
         if (saving) return;
@@ -157,6 +190,7 @@ export default function EditRoutinesForm({
             </header>
             <fieldset disabled={saving} className="min-w-0 disabled:opacity-70">
 
+            <CopyRoutine sources={sources} destinations={destinations} onCopy={copyRoutine} />
             <div className="mt-6 space-y-7">
                 <section aria-labelledby="trampoline-edit-heading">
                     <h2 id="trampoline-edit-heading" className="mb-3 text-xl font-bold text-black">Trampoline</h2>

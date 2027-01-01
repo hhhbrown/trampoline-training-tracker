@@ -18,6 +18,7 @@ export default async function RoutinesPage({ params }: PageProps) {
                     coachId={String(athlete.coach_id)}
                     athleteId={athleteId}
                     athleteName={athlete.name}
+                    sources={result.sources}
                     routines={result.routines}
                     trampolineLevel={athlete.level}
                     showCompulsory={result.showCompulsory}
