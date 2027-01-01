@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ButtonLink } from "@/frontend/components/Button";
 import { getRoster } from "@/backend/services/directory";
 import BackLink from "@/frontend/components/BackLink";
 
@@ -28,31 +28,19 @@ export default async function CoachAthletesPage({ params }: PageProps) {
                 <h1 className="mt-2 text-3xl font-bold text-black">
                     {coach?.name}&apos;s Group
                 </h1>
-                <div className="mt-5 mb-8 flex flex-wrap gap-3">
-                    <Link
-                        href="/leaderboard"
-                        className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
-                    >
+                <div className="mt-5 mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <ButtonLink href="/leaderboard">
                         Leaderboard
-                    </Link>
-                    <Link
-                        href={`/coach/${coachId}/conditioning`}
-                        className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
-                    >
+                    </ButtonLink>
+                    <ButtonLink href={`/coach/${coachId}/conditioning`}>
                         Conditioning
-                    </Link>
-                    <Link
-                        href={`/coach/${coachId}/daily-drills`}
-                        className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
-                    >
+                    </ButtonLink>
+                    <ButtonLink href={`/coach/${coachId}/daily-drills`}>
                         Daily Drills
-                    </Link>
-                    <Link
-                        href={`/coach/${coachId}/print-plans`}
-                        className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-red-800"
-                    >
+                    </ButtonLink>
+                    <ButtonLink href={`/coach/${coachId}/print-plans`} variant="dark">
                         Print Plans
-                    </Link>
+                    </ButtonLink>
                 </div>
                 {!athletes && (
                     <p className="mt-4 text-red-600">
@@ -71,52 +59,34 @@ export default async function CoachAthletesPage({ params }: PageProps) {
                                     <h2 className="break-words text-xl font-bold leading-tight text-black">{athlete.name}</h2>
                                     {athlete.level && <p className="mt-2 inline-block rounded-md bg-black px-2 py-1 text-sm font-semibold text-white">{athlete.level}</p>}
                                 </div>
-                                <Link
-                                    href={`/coach/athletes/${athlete.id}`}
-                                    className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-800 transition hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2"
-                                >
+                                <ButtonLink href={`/coach/athletes/${athlete.id}`} variant="outline" className="shrink-0">
                                     Edit Athlete
-                                </Link>
+                                </ButtonLink>
                             </div>
 
                             <div className="mt-6 space-y-2">
-                                <Link
-                                    href={`/coach/athletes/${athlete.id}/plan`}
-                                    className="block w-full rounded-lg bg-red-700 px-4 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2"
-                                >
+                                <ButtonLink href={`/coach/athletes/${athlete.id}/plan`} className="w-full">
                                     Edit Plan
-                                </Link>
+                                </ButtonLink>
 
-                                <Link
-                                    href={`/coach/athletes/${athlete.id}/routines`}
-                                    className="block w-full rounded-lg border border-red-200 bg-white px-4 py-2.5 text-center text-sm font-semibold text-black transition hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2"
-                                >
+                                <ButtonLink href={`/coach/athletes/${athlete.id}/routines`} variant="outline" className="w-full">
                                     Edit Routines
-                                </Link>
+                                </ButtonLink>
 
-                                <Link
-                                    href={`/coach/athletes/${athlete.id}/progress`}
-                                    className="block w-full rounded-lg border border-red-200 bg-white px-4 py-2.5 text-center text-sm font-semibold text-black transition hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2"
-                                >
+                                <ButtonLink href={`/coach/athletes/${athlete.id}/progress`} variant="outline" className="w-full">
                                     View Progress
-                                </Link>
-                                <Link
-                                    href={`/coach/athletes/${athlete.id}/competition-summary`}
-                                    className="block w-full rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-center text-sm font-semibold text-red-900 transition hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2"
-                                >
+                                </ButtonLink>
+                                <ButtonLink href={`/coach/athletes/${athlete.id}/competition-summary`} variant="tinted" className="w-full">
                                     Competition Summary
-                                </Link>
+                                </ButtonLink>
                             </div>
                         </div>
                     ))}
                 </div>
                 <div className="mt-10 flex justify-left">
-                    <Link
-                        href={`/coach/${coachId}/athletes/new`}
-                        className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
-                    >
+                    <ButtonLink href={`/coach/${coachId}/athletes/new`}>
                         + Add Athlete
-                    </Link>
+                    </ButtonLink>
                 </div>
             </div>
         </main>

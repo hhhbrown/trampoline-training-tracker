@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/frontend/components/Button";
 import { useState } from "react";
 import { saveConditioning } from "@/frontend/api/schedule";
 
@@ -108,13 +109,10 @@ export default function ConditioningWeek({
                         >
                             <div className="flex items-center justify-between gap-4">
                                 <h2 className="text-lg font-semibold text-black">{day}</h2>
-                                <button
-                                    type="button"
-                                    onClick={() => addExercise(dayOfWeek)}
-                                    className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-black hover:bg-zinc-100"
-                                >
+                                <Button
+                                    onClick={() => addExercise(dayOfWeek)} variant="neutral">
                                     + Add Exercise
-                                </button>
+                                </Button>
                             </div>
 
                             {dayEntries.length > 0 ? (
@@ -163,13 +161,10 @@ export default function ConditioningWeek({
                                                 onChange={(value) => updateEntry(entry.id, "sort_order", value)}
                                             />
 
-                                            <button
-                                                type="button"
-                                                onClick={() => deleteEntry(entry)}
-                                                className="rounded-lg border border-red-200 px-3 py-2 text-sm text-red-600 hover:bg-red-50"
-                                            >
+                                            <Button
+                                                onClick={() => deleteEntry(entry)} variant="outline">
                                                 Delete
-                                            </button>
+                                            </Button>
                                         </div>
                                     ))}
                                 </div>
@@ -183,14 +178,11 @@ export default function ConditioningWeek({
                 })}
             </fieldset>
 
-            <button
-                type="button"
+            <Button
                 onClick={handleSave}
-                disabled={saving}
-                className="mt-6 rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
-            >
+                disabled={saving} variant="dark" className="mt-6">
                 {saving ? "Saving..." : "Save Conditioning"}
-            </button>
+            </Button>
         </section>
     );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/frontend/components/Button";
 import { useState } from "react";
 import AthleteEventsFields, { type ExternalPartnerOption, type PartnerOption } from "@/frontend/components/athletes/AthleteEventsFields";
 import { eventValidation, type AthleteEvents } from "@/domain/athlete-events";
@@ -156,24 +157,18 @@ export default function EditAthleteForm({
             </section>
 
             <div className="flex justify-end">
-                <button
-                    type="button"
+                <Button
                     disabled={saving}
-                    onClick={handleSave}
-                    className="min-h-11 w-full rounded-lg bg-red-700 px-6 py-3 text-sm font-semibold text-white transition hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2 sm:w-auto"
-                >
+                    onClick={handleSave} className="w-full sm:w-auto">
                     Save Athlete
-                </button>
+                </Button>
             </div>
             <div className="flex justify-end border-t border-red-200 pt-5">
-                <button
-                    type="button"
+                <Button
                     disabled={saving}
-                    onClick={() => handleDelete(athlete.id)}
-                    className="min-h-11 rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-800 transition hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2"
-                >
+                    onClick={() => handleDelete(athlete.id)} variant="outline">
                     Delete Athlete
-                </button>
+                </Button>
             </div>
         </div>
     );

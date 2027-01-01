@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/frontend/components/Button";
 import { addAthlete } from "@/frontend/api/athletes";
 import { useState } from "react";
 import AthleteEventsFields, { type ExternalPartnerOption, type PartnerOption } from "@/frontend/components/athletes/AthleteEventsFields";
@@ -85,14 +86,11 @@ export default function AddAthleteForm({
                     onGenderChange={setGender}
                 />
 
-                <button
-                    type="button"
+                <Button
                     disabled={saving}
-                    onClick={handleSave}
-                    className="rounded-lg bg-black px-4 py-2 text-black font-medium text-white hover:bg-zinc-800"
-                >
+                    onClick={handleSave} variant="dark">
                     Add Athlete
-                </button>
+                </Button>
 
             </div>
         </section>

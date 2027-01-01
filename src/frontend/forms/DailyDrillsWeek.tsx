@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/frontend/components/Button";
 import { useRef, useState } from "react";
 import { saveDrills } from "@/frontend/api/schedule";
 
@@ -83,13 +84,10 @@ export default function DailyDrillsWeek({
                         >
                             <div className="flex items-center justify-between gap-4">
                                 <h2 className="text-lg font-semibold text-black">{day}</h2>
-                                <button
-                                    type="button"
-                                    onClick={() => addDrill(dayOfWeek)}
-                                    className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-black hover:bg-zinc-100"
-                                >
+                                <Button
+                                    onClick={() => addDrill(dayOfWeek)} variant="neutral">
                                     + Add Drill
-                                </button>
+                                </Button>
                             </div>
 
                             {dayEntries.length > 0 ? (
@@ -111,13 +109,10 @@ export default function DailyDrillsWeek({
                                                 />
                                             </label>
 
-                                            <button
-                                                type="button"
-                                                onClick={() => deleteEntry(entry)}
-                                                className="rounded-lg border border-red-200 px-3 py-2 text-sm text-red-600 hover:bg-red-50"
-                                            >
+                                            <Button
+                                                onClick={() => deleteEntry(entry)} variant="outline">
                                                 Delete
-                                            </button>
+                                            </Button>
                                         </div>
                                     ))}
                                 </div>
@@ -131,14 +126,11 @@ export default function DailyDrillsWeek({
                 })}
             </fieldset>
 
-            <button
-                type="button"
+            <Button
                 onClick={handleSave}
-                disabled={saving}
-                className="mt-6 rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
-            >
+                disabled={saving} variant="dark" className="mt-6">
                 {saving ? "Saving..." : "Save Daily Drills"}
-            </button>
+            </Button>
         </section>
     );
 }

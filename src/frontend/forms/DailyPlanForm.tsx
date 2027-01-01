@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/frontend/components/Button";
 import { MAX_ACTUAL_COUNT, MAX_ATTEMPTS, type PlanItem } from "@/domain/training/training";
 import { trainingApi } from "@/frontend/api/training";
 import type { DraftEdit } from "@/backend/validators/training";
@@ -241,14 +242,11 @@ export default function DailyPlanForm({
                 )}
             </section>
 
-            <button
-                type="button"
+            <Button
                 disabled={submitting}
-                onClick={handleSubmit}
-                className="inline-flex min-h-14 w-full items-center justify-center rounded-xl bg-red-700 px-6 py-3 text-lg font-bold text-white transition hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-4"
-            >
+                onClick={handleSubmit} className="w-full">
                 Submit training
-            </button>
+            </Button>
         </div>
     );
 }

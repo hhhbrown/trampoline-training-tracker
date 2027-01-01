@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/frontend/components/Button";
 import { trampolineOptionals, type OptionalSlot, type TrampolineOptionalFields } from "@/domain/trampoline/trampoline-optionals";
 import DmtSetFields from "@/frontend/components/dmt/DmtSetFields";
 import { MAX_DMT_SETS, emptyDmtSet, dmtValidation, type DmtSetDraft } from "@/domain/dmt/dmt-sets";
@@ -225,11 +226,11 @@ export default function EditRoutinesForm({
                     {dmtDrafts.map((draft, index) => <DmtSetFields key={index} idPrefix={`dmt-set-${index}`} level={dmtLevel} value={draft}
                         onChange={(value) => setDmtDrafts((current) => current.map((set, i) => i === index ? value : set))}
                         error={dmtError} ddLookup={dmtDDLookup} ddLookupError={dmtDDLookupError} />)}
-                    {!dmtError && dmtDrafts.length < MAX_DMT_SETS && <button type="button" onClick={() => setDmtDrafts((current) => {
+                    {!dmtError && dmtDrafts.length < MAX_DMT_SETS && <Button onClick={() => setDmtDrafts((current) => {
                         if (current.length >= MAX_DMT_SETS) return current;
                         const highest = Math.max(current.length, ...current.map((set) => Number(/^Set (\d+)$/.exec(set.name ?? "")?.[1] ?? 0)));
                         return [...current, emptyDmtSet(dmtLevel, `Set ${highest + 1}`)];
-                    })} className="rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-800 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700">+ Add DMT set</button>}
+                    })} variant="outline">+ Add DMT set</Button>}
                 </div>}
 
                 <section aria-labelledby="skills-edit-heading">
@@ -241,9 +242,9 @@ export default function EditRoutinesForm({
                 </section>
             </div>
 
-            <button type="button" onClick={handleSave} className="mt-6 min-h-11 w-full rounded-lg bg-red-700 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2 sm:w-auto">
+            <Button onClick={handleSave} className="mt-6 w-full sm:w-auto">
                 {saving ? "Saving…" : "Save Routines"}
-            </button>
+            </Button>
             </fieldset>
         </section>
     );

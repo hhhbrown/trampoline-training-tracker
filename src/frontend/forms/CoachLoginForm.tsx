@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/frontend/components/Button";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { signIn } from "@/frontend/api/session";
@@ -49,12 +50,9 @@ export default function CoachLoginForm() {
                             className="h-12 w-full rounded-lg border border-zinc-300 bg-white px-4 text-black outline-none focus:ring-2 focus:ring-red-500"
                         />
 
-                        <button
-                            type="submit"
-                            className="h-12 w-full rounded-lg bg-black text-sm font-medium text-white transition hover:bg-zinc-800"
-                        >
+                        <Button type="submit" variant="dark" className="w-full">
                             Enter
-                        </button>
+                        </Button>
                     </form>
                 </div>
             </div>

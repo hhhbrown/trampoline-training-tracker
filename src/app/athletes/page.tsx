@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ButtonLink } from "@/frontend/components/Button";
 import { getCoaches } from "@/backend/services/directory";
 import BackLink from "@/frontend/components/BackLink";
 
@@ -24,23 +24,18 @@ export default async function CoachSelectionPage() {
                         Select Coach
                     </h1>
 
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid auto-rows-fr grid-cols-2 gap-3">
                         {coaches.map((coach) => (
-                            <Link
+                            <ButtonLink
                                 key={coach.id}
-                                href={`/athletes/${coach.id}`}
-                                className="rounded-xl bg-black px-4 py-4 text-center text-sm font-medium text-white transition hover:bg-zinc-800"
-                            >
+                                href={`/athletes/${coach.id}`} variant="dark">
                                 {coach.name}
-                            </Link>
+                            </ButtonLink>
                         ))}
                     </div>
-                    <Link
-                        href="/leaderboard"
-                        className="mx-1 mt-6 inline-flex min-h-11 items-center rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-800 hover:bg-red-50"
-                    >
+                    <ButtonLink href="/leaderboard" variant="outline" className="mt-6 w-40">
                         Leaderboard
-                    </Link>
+                    </ButtonLink>
                 </div>
 
             </div>

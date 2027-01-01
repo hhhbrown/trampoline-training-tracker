@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ButtonLink } from "@/frontend/components/Button";
 
 export default function HomePage() {
     return (
@@ -25,12 +25,9 @@ export default function HomePage() {
                             View and manage your athletes.
                         </p>
 
-                        <Link
-                            href="/coach-login"
-                            className="inline-block mt-4 px-4 py-2 rounded-lg bg-black text-white text-sm font-medium hover:bg-zinc-800"
-                        >
+                        <ButtonLink href="/coach-login" variant="dark" className="mt-4">
                             Enter
-                        </Link>
+                        </ButtonLink>
                     </div>
 
                     <div className="p-6 bg-white rounded-xl shadow-sm border border-zinc-200 hover:shadow-md transition">
@@ -39,12 +36,9 @@ export default function HomePage() {
                             Track training sessions.
                         </p>
 
-                        <Link
-                            href="/athletes"
-                            className="inline-block mt-4 px-4 py-2 rounded-lg bg-red-500 text-white text-sm font-medium hover:bg-red-700"
-                        >
+                        <ButtonLink href="/athletes" className="mt-4">
                             Enter
-                        </Link>
+                        </ButtonLink>
                     </div>
                 </div>
             </div>

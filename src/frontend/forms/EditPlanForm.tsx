@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/frontend/components/Button";
 import { trampolineOptionals } from "@/domain/trampoline/trampoline-optionals";
 import { isTrainingPlanItemVisible } from "@/domain/training/training-consistency";
 import { useState } from "react";
@@ -139,9 +140,9 @@ export default function EditPlanForm({
                         <option value="">Select athlete</option>
                         {copyAthletes.map((athlete) => <option key={athlete.id} value={athlete.id}>{athlete.name}</option>)}
                     </select>
-                    <button type="button" onClick={copyPlan} disabled={!copyAthleteId || copying} className="rounded-lg bg-red-700 px-3 py-2 text-sm font-semibold text-white hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
+                    <Button onClick={copyPlan} disabled={!copyAthleteId || copying}>
                         {copying ? "Copying…" : "Copy Plan"}
-                    </button>
+                    </Button>
                 </div>
                 <p className="mt-2 text-xs leading-5 text-zinc-600">Replaces all turns and counts. Save Plan to apply.</p>
                 {copyAthletesError && <p role="alert" className="mt-2 text-sm text-red-800">{copyAthletesError}</p>}
@@ -150,9 +151,9 @@ export default function EditPlanForm({
             </div>
             <div className="flex items-center justify-between gap-3">
                 <h2 id="edit-plan-heading" className="text-xl font-semibold text-zinc-950">Daily Plan</h2>
-                <button type="button" onClick={addRow} className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-semibold text-zinc-800 hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700">
+                <Button onClick={addRow} variant="neutral">
                     + Add Row
-                </button>
+                </Button>
             </div>
 
             <p id="reorder-help" className="mt-3 text-xs text-zinc-600">Drag the handles to reorder, or focus a handle and use the arrow keys. Save Plan to keep the order.</p>
@@ -160,7 +161,7 @@ export default function EditPlanForm({
                 {trampolineOptionals(trampolineLevel, null).map(({ slot, name }) => <option key={slot} value={name} />)}
             </datalist>
             <div className="mt-4 rounded-xl border border-zinc-200 bg-white p-4">
-                <div aria-hidden="true" className="mb-2 grid grid-cols-[28px_minmax(0,1fr)_60px_52px] gap-2 text-xs font-semibold text-zinc-600 sm:grid-cols-[32px_minmax(0,1fr)_80px_64px] sm:gap-3">
+                <div aria-hidden="true" className="mb-2 grid grid-cols-[28px_minmax(0,1fr)_60px_72px] gap-2 text-xs font-semibold text-zinc-600 sm:grid-cols-[32px_minmax(0,1fr)_80px_72px] sm:gap-3">
                     <span />
                     <span>Turn</span>
                     <span className="text-center">Count</span>
@@ -169,7 +170,7 @@ export default function EditPlanForm({
                 <div className="divide-y divide-zinc-100">
                     {items.length === 0 && <p className="py-3 text-sm text-zinc-600">No turns added yet.</p>}
                     {items.map((item, index) => (
-                        <div key={item.id} data-plan-row={item.id} className="grid grid-cols-[28px_minmax(0,1fr)_60px_52px] items-center gap-2 py-2 sm:grid-cols-[32px_minmax(0,1fr)_80px_64px] sm:gap-3">
+                        <div key={item.id} data-plan-row={item.id} className="grid grid-cols-[28px_minmax(0,1fr)_60px_72px] items-center gap-2 py-2 sm:grid-cols-[32px_minmax(0,1fr)_80px_72px] sm:gap-3">
                             <button
                                 type="button"
                                 aria-label={`Reorder row ${index + 1}: ${item.name || "Untitled turn"}`}
@@ -219,17 +220,17 @@ export default function EditPlanForm({
                                 }}
                                 className="min-w-0 w-full rounded-lg border border-zinc-300 px-2 py-2 text-center text-sm font-semibold tabular-nums text-zinc-950 focus:outline-none focus:ring-2 focus:ring-red-700"
                             />
-                            <button type="button" aria-label={`Delete row ${index + 1}`} onClick={() => deleteRow(item)} className="rounded-lg border border-red-200 px-2 py-2 text-xs font-medium text-red-700 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700">
+                            <Button aria-label={`Delete row ${index + 1}`} onClick={() => deleteRow(item)} variant="outline">
                                 Delete
-                            </button>
+                            </Button>
                         </div>
                     ))}
                 </div>
             </div>
 
-            <button type="button" onClick={handleSave} className="mt-5 rounded-lg bg-black px-4 py-2.5 text-sm font-semibold text-white hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2">
+            <Button onClick={handleSave} variant="dark" className="mt-5">
                 Save Plan
-            </button>
+            </Button>
             </fieldset>
         </section>
     );

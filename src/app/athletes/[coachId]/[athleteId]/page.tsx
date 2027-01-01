@@ -1,3 +1,4 @@
+import { ButtonLink } from "@/frontend/components/Button";
 import { hasTrampolineCompulsory } from "@/domain/trampoline/competition-compulsory";
 import AthleteEventSummary from "@/frontend/components/athletes/AthleteEventSummary";
 import { canViewAthleteCompetitionSummary } from "@/domain/competition/competition-age";
@@ -116,13 +117,10 @@ export default async function AthleteDashboardPage({ params }: PageProps) {
                     <h2 id="training-heading" className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">
                         Ready to jump?
                     </h2>
-                    <Link
-                        href={`${athletePath}/plan`}
-                        className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-4 rounded-xl bg-red-700 px-5 py-3 text-base font-semibold text-white transition hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-4 sm:w-auto"
-                    >
+                    <ButtonLink href={`${athletePath}/plan`} className="mt-6 w-full sm:w-auto">
                         Daily Plan
                         <span aria-hidden="true">→</span>
-                    </Link>
+                    </ButtonLink>
                 </section>
 
                 <nav aria-labelledby="resources-heading" className="mt-10">

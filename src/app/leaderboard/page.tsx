@@ -1,3 +1,4 @@
+import { Button } from "@/frontend/components/Button";
 import BackLink from "@/frontend/components/BackLink";
 import { getLeaderboard, type LeaderboardRow } from "@/backend/services/leaderboard";
 import { dateLabel, trainingDateKey } from "@/domain/training/training-date";
@@ -37,9 +38,9 @@ export default async function LeaderboardPage({
                         <input key={selectedMonth} type="month" name="month" defaultValue={selectedMonth} max={currentMonth}
                             required className="min-h-11 rounded-lg border border-zinc-300 bg-white px-3" />
                     </label>
-                    <button className="min-h-11 rounded-lg bg-red-700 px-4 text-sm font-semibold text-white hover:bg-red-800">
+                    <Button type="submit">
                         View month
-                    </button>
+                    </Button>
                 </form>
 
                 {!rankings ? (

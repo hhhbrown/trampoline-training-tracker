@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ButtonLink } from "@/frontend/components/Button";
 import { getRoster } from "@/backend/services/directory";
 import BackLink from "@/frontend/components/BackLink";
 
@@ -34,36 +34,21 @@ export default async function CoachAthletesPage({ params }: PageProps) {
                         Select Athlete
                     </h1>
 
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid auto-rows-fr grid-cols-2 gap-3">
                         {athletes.map((athlete) => (
-                            <Link
+                            <ButtonLink
                                 key={athlete.id}
-                                href={`/athletes/${coachId}/${athlete.id}`}
-                                className="rounded-xl bg-black px-4 py-4 text-center text-sm font-medium text-white hover:bg-zinc-800 transition"
-                            >
+                                href={`/athletes/${coachId}/${athlete.id}`} variant="dark">
                                 {athlete.name}
-                            </Link>
+                            </ButtonLink>
                         ))}
                     </div>
 
-                    <Link
-                        href="/leaderboard"
-                        className="mx-1 mt-6 inline-flex min-h-11 items-center rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-800 hover:bg-red-50"
-                    >
-                        Leaderboard
-                    </Link>
-                    <Link
-                        href={`/athletes/${coachId}/conditioning`}
-                        className="mt-8 inline-block rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-700"
-                    >
-                        Conditioning
-                    </Link>
-                    <Link
-                        href={`/athletes/${coachId}/daily-drills`}
-                        className="ml-3 mt-8 inline-block rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-700"
-                    >
-                        Daily Drills
-                    </Link>
+                    <div className="mt-6 grid grid-cols-1 min-[420px]:grid-cols-3 gap-2">
+                        <ButtonLink href="/leaderboard" variant="outline">Leaderboard</ButtonLink>
+                        <ButtonLink href={`/athletes/${coachId}/conditioning`}>Conditioning</ButtonLink>
+                        <ButtonLink href={`/athletes/${coachId}/daily-drills`}>Daily Drills</ButtonLink>
+                    </div>
                 </div>
 
             </div>
