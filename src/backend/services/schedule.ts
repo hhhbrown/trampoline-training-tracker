@@ -1,9 +1,28 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/backend/supabase";
-import { validateDailyDrills, type EditableDrill, type EditableExercise } from "@/domain/training/daily-drills";
+import { DAYS, validateDailyDrills, type EditableDrill, type EditableExercise } from "@/domain/training/daily-drills";
+import { trainingDateKey } from "@/domain/training/training-date";
 import { ServiceError } from "../errors";
 import { coachName } from "../repositories/directory";
-import { deleteEntry, loadConditioning, loadDrills, saveEntry, type ScheduleTable } from "../repositories/schedule";
+import { deleteEntry, loadConditioning, loadDrills, loadDrillsForDay, saveEntry, type ScheduleTable } from "../repositories/schedule";
+
+export type DailyDrills = {
+    date: string;
+    day: string;
+    exercises: string[] | null;
+};
+
+export async function getDailyDrills(client: SupabaseClient, coachId: number, now = new Date()): Promise<DailyDrills> {
+    const date = trainingDateKey(now);
+    // The Vancouver calendar date is already resolved. Sunday is 7 in the coach's schedule.
+    const dayOfWeek = new Date(date).getUTCDay() || 7;
+    const { data, error } = await loadDrillsForDay(client, coachId, dayOfWeek);
+    return {
+        date,
+        day: DAYS[dayOfWeek - 1],
+        exercises: error ? null : data.map(row => row.exercise),
+    };
+}
 
 export async function getDrills(coachId: number) {
     const client = await createClient();

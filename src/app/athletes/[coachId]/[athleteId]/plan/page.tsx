@@ -2,6 +2,7 @@ import { getDailyPlan } from "@/backend/services/training";
 import { ServiceError } from "@/backend/errors";
 import DailyPlanForm from "@/frontend/forms/DailyPlanForm";
 import BackLink from "@/frontend/components/BackLink";
+import DailyDrillList from "@/frontend/components/DailyDrillList";
 
 type PageProps = {
     params: Promise<{
@@ -16,7 +17,7 @@ export default async function AthletePlanPage({ params }: PageProps) {
         error: error instanceof ServiceError ? error.message : "Could not load the daily plan.",
     }));
     if ("error" in result) return <p className="p-8 text-red-600">{result.error}</p>;
-    const { athlete, ...plan } = result;
+    const { athlete, drills, ...plan } = result;
 
     return (
         <main className="min-h-screen bg-zinc-50 px-4 pb-10 pt-24 text-zinc-950 sm:px-6">
@@ -36,6 +37,13 @@ export default async function AthletePlanPage({ params }: PageProps) {
                         {athlete.level}
                     </div>
                 </header>
+
+                <section aria-labelledby="drills-heading" className="mb-6 rounded-2xl border border-red-100 bg-white p-5 shadow-sm sm:p-6">
+                    <h2 id="drills-heading" className="mb-3 text-2xl font-extrabold tracking-tight">
+                        Daily Drills <span className="text-base font-medium text-red-700">· {drills.day}</span>
+                    </h2>
+                    <DailyDrillList exercises={drills.exercises} />
+                </section>
 
                 <section aria-label="Daily training plan">
                     <DailyPlanForm coachId={coachId} athleteId={athleteId} {...plan} />

@@ -9,6 +9,14 @@ export function loadDrills(client: SupabaseClient, coachId: number) {
         .eq("coach_id", coachId).order("day_of_week").order("id");
 }
 
+export function loadDrillsForDay(client: SupabaseClient, coachId: number, dayOfWeek: number) {
+    return client.from("daily_drills")
+        .select("exercise")
+        .eq("coach_id", coachId)
+        .eq("day_of_week", dayOfWeek)
+        .order("id");
+}
+
 export function loadConditioning(client: SupabaseClient, coachId: number) {
     return client.from("conditioning_entries").select(exerciseColumns)
         .eq("coach_id", coachId).order("day_of_week").order("sort_order").order("id");

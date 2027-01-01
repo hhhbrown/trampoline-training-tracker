@@ -8,6 +8,7 @@ import { findPlan, planOwner, planRows } from "../repositories/plans";
 import { findRoutines } from "../repositories/routines";
 import * as training from "../repositories/training";
 import type { DraftEdit, TrainingSubmission } from "../validators/training";
+import { getDailyDrills } from "./schedule";
 
 async function currentPlan(client: SupabaseClient, coachId: number, athleteId: number) {
     const [owner, plan] = await Promise.all([planOwner(client, athleteId), findPlan(client, athleteId)]);
@@ -27,9 +28,10 @@ async function currentPlan(client: SupabaseClient, coachId: number, athleteId: n
 
 export async function getDailyPlan(coachId: number, athleteId: number) {
     const client = await createClient();
-    const [plan, logs] = await Promise.all([
+    const [plan, logs, drills] = await Promise.all([
         currentPlan(client, coachId, athleteId),
         training.readLogs(client, athleteId),
+        getDailyDrills(client, coachId),
     ]);
     if (logs.error) throw logs.error;
 
@@ -49,6 +51,7 @@ export async function getDailyPlan(coachId: number, athleteId: number) {
     }
     return {
         ...plan,
+        drills,
         initialCheckedItems,
         initialActualAttempts,
         initialAttempts,
